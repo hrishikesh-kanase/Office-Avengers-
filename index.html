@@ -3,142 +3,111 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Office Santa · Christmas & New Year Thanksgiving</title>
-  <meta name="description" content="Nominate and thank your Office Santa this Christmas & New Year." />
-  <meta name="theme-color" content="#8b0a1a" />
+  <title>Office Avengers · Happy New Year 2027</title>
+  <meta name="description" content="Assemble your Office Avengers & send Secret Hero Gifts for Happy New Year 2027." />
+  <meta name="theme-color" content="#0b132b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎅</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
   <canvas id="snow-canvas" class="layer-snow" aria-hidden="true"></canvas>
   <canvas id="fx-canvas" class="layer-fx" aria-hidden="true"></canvas>
 
-  <button id="audio-toggle" class="audio-toggle" type="button" aria-label="Toggle holiday music" title="Toggle holiday music">
-    <span class="audio-icon">🔔</span><span class="audio-label">Music on</span>
+  <button id="audio-toggle" class="audio-toggle" type="button" aria-label="Toggle Avengers theme music" title="Toggle Avengers theme music">
+    <span class="audio-icon">🔊</span><span class="audio-label">Theme on</span>
   </button>
 
   <!-- ===================== LOGIN ===================== -->
   <section id="login-screen" class="login-screen">
     <div class="login-card">
-      <img id="login-logo" class="company-logo login-logo" alt="Company logo" hidden />
-      <div class="login-badge">🎅</div>
-      <h1 class="brand-title">Office Santa</h1>
-      <p class="login-sub">Christmas &amp; New Year Thanksgiving · 2026</p>
-      <form id="login-form" class="login-form" novalidate>
-        <label for="login-email">Work email ID</label>
-        <input id="login-email" type="email" autocomplete="email" placeholder="name@quickinsure.co.in" required />
-        <p id="login-error" class="form-error" role="alert"></p>
-        <button class="btn btn-primary btn-lg" type="submit">🎁 Log in &amp; meet Santa</button>
-      </form>
-      <p class="login-hint">Log in with your Quickinsure work email ID to nominate and thank your Office Santa.</p>
+      <div class="login-hero-banner">
+        <img src="assets/avengers-bg.jpg" alt="Avengers Assemble" loading="eager" />
+      </div>
+      <div class="login-body">
+        <div class="login-badge">
+          <svg viewBox="0 0 80 80" width="46" height="46" role="img" aria-label="Avengers emblem">
+            <defs>
+              <linearGradient id="avEmblem" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#f5b942" />
+                <stop offset="1" stop-color="#e11d48" />
+              </linearGradient>
+            </defs>
+            <circle cx="40" cy="40" r="34" fill="none" stroke="url(#avEmblem)" stroke-width="5" />
+            <path d="M46 10 L18 68 H29 L35 54 H49 L52 68 H62 L46 10 Z M38 45 L44 29 L47 45 Z" fill="url(#avEmblem)" />
+            <path d="M26 44 H58 L50 37 L50 51 Z" fill="#38bdf8" opacity="0.9" />
+          </svg>
+        </div>
+        <h1 class="brand-title">Office Avengers</h1>
+        <p class="login-sub">Happy New Year 2027 · Assemble &amp; Celebrate</p>
+        <form id="login-form" class="login-form" novalidate>
+          <label for="login-email">User ID</label>
+          <input id="login-email" type="text" autocomplete="username" placeholder="Enter your User ID" required />
+          <p id="login-error" class="form-error" role="alert"></p>
+          <button class="btn btn-primary btn-lg" type="submit">⚡ Assemble &amp; Enter HQ</button>
+        </form>
+        <p class="login-hint">Log in with your registered User ID — your company and team are detected automatically.</p>
+      </div>
     </div>
   </section>
 
-  <!-- ===================== INTRO ===================== -->
+  <!-- ===================== INTRO (AVENGERS ASSEMBLE) ===================== -->
   <div id="intro-sky" class="intro-sky" hidden>
-    <div class="moon"></div>
+    <div class="sky-glow"></div>
     <div class="stars"></div>
-    <div class="hills"></div>
+    <div class="skyline"></div>
   </div>
   <section id="intro" class="intro" hidden aria-live="polite">
     <button id="intro-skip" class="btn btn-ghost intro-skip" type="button">Skip Intro ⏭</button>
-    <div class="sleigh-stage">
-      <div class="sleigh-wrap">
-        <div class="sparkle-trail"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <svg class="sleigh-svg" viewBox="0 0 580 260" role="img" aria-label="Santa flying in a sleigh full of gifts">
-          <defs>
-            <linearGradient id="sleighGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ec2f47" />
-              <stop offset="1" stop-color="#8b0a1a" />
-            </linearGradient>
-            <linearGradient id="deerGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#a86b36" />
-              <stop offset="1" stop-color="#6e431c" />
-            </linearGradient>
-          </defs>
-          <!-- reins -->
-          <path d="M205 112 Q 300 70 372 112 Q 420 80 476 96" stroke="#d4a843" stroke-width="2.5" fill="none" />
-          <!-- reindeer (back) -->
-          <g class="deer deer-back" transform="translate(330,100)">
-            <ellipse cx="40" cy="40" rx="40" ry="17" fill="url(#deerGrad)" />
-            <path d="M68 32 L84 10" stroke="#8b5a2b" stroke-width="12" stroke-linecap="round" />
-            <ellipse cx="92" cy="6" rx="15" ry="9" fill="#8b5a2b" />
-            <path d="M84 -2 L78 -22 M80 -14 L70 -20 M90 -2 L94 -24 M93 -16 L102 -22" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round" />
-            <circle cx="96" cy="2" r="2" fill="#222" />
-            <circle cx="107" cy="8" r="3.5" fill="#3a2410" />
-            <g class="legs"><path d="M16 50 L2 68 M30 53 L20 72 M56 53 L72 68 M66 48 L86 60" stroke="#6b4423" stroke-width="5" stroke-linecap="round" /></g>
-            <circle cx="0" cy="34" r="6" fill="#fff" />
-            <rect x="30" y="24" width="8" height="32" rx="2" fill="#c8102e" />
-            <circle cx="34" cy="40" r="3" fill="#ffd36b" />
-          </g>
-          <!-- reindeer (lead, Rudolph) -->
-          <g class="deer deer-lead" transform="translate(440,78)">
-            <ellipse cx="40" cy="40" rx="40" ry="17" fill="url(#deerGrad)" />
-            <path d="M68 32 L84 10" stroke="#8b5a2b" stroke-width="12" stroke-linecap="round" />
-            <ellipse cx="92" cy="6" rx="15" ry="9" fill="#8b5a2b" />
-            <path d="M84 -2 L78 -22 M80 -14 L70 -20 M90 -2 L94 -24 M93 -16 L102 -22" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round" />
-            <circle cx="96" cy="2" r="2" fill="#222" />
-            <circle class="nose" cx="108" cy="8" r="5" fill="#ff2d2d" />
-            <g class="legs"><path d="M16 50 L2 68 M30 53 L20 72 M56 53 L72 68 M66 48 L86 60" stroke="#6b4423" stroke-width="5" stroke-linecap="round" /></g>
-            <circle cx="0" cy="34" r="6" fill="#fff" />
-            <rect x="30" y="24" width="8" height="32" rx="2" fill="#c8102e" />
-            <circle cx="34" cy="40" r="3" fill="#ffd36b" />
-          </g>
-          <!-- gifts piled in the cart -->
-          <g class="gifts">
-            <rect x="22" y="64" width="40" height="34" rx="3" fill="#d4a843" />
-            <rect x="38" y="64" width="8" height="34" fill="#c8102e" />
-            <path d="M42 64 q-12 -14 -16 -2 M42 64 q12 -14 16 -2" stroke="#c8102e" stroke-width="4" fill="none" />
-            <rect x="60" y="50" width="44" height="72" rx="3" fill="#2e8b57" />
-            <rect x="78" y="50" width="8" height="72" fill="#ffd36b" />
-            <path d="M82 50 q-14 -16 -18 -2 M82 50 q14 -16 18 -2" stroke="#ffd36b" stroke-width="4" fill="none" />
-            <rect x="14" y="96" width="52" height="30" rx="3" fill="#1e5fa8" />
-            <rect x="14" y="107" width="52" height="7" fill="#fff" />
-            <rect x="100" y="80" width="36" height="42" rx="3" fill="#fff" />
-            <rect x="114" y="80" width="8" height="42" fill="#c8102e" />
-            <rect x="100" y="97" width="36" height="7" fill="#c8102e" />
-            <circle cx="118" cy="78" r="5" fill="#c8102e" />
-          </g>
-          <!-- Santa -->
-          <g class="santa" transform="translate(140,32)">
-            <ellipse cx="34" cy="84" rx="36" ry="38" fill="#c8102e" />
-            <rect x="-2" y="86" width="72" height="10" fill="#1f1f1f" />
-            <rect x="26" y="84" width="16" height="14" rx="2" fill="none" stroke="#d4a843" stroke-width="3" />
-            <circle cx="36" cy="38" r="19" fill="#f6c9a8" />
-            <circle cx="26" cy="44" r="4" fill="#f29b8f" opacity=".7" />
-            <circle cx="46" cy="44" r="4" fill="#f29b8f" opacity=".7" />
-            <path d="M16 42 Q36 92 56 42 Q48 54 36 52 Q24 54 16 42Z" fill="#fff" />
-            <path d="M26 50 Q36 44 46 50" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" />
-            <circle cx="30" cy="35" r="2.2" fill="#222" />
-            <circle cx="42" cy="35" r="2.2" fill="#222" />
-            <path d="M14 30 Q30 -10 62 12 L54 26 Z" fill="#c8102e" />
-            <rect x="12" y="24" width="48" height="10" rx="5" fill="#fff" />
-            <circle cx="64" cy="12" r="7" fill="#fff" />
-            <g class="arm">
-              <path d="M58 70 L86 34" stroke="#c8102e" stroke-width="13" stroke-linecap="round" />
-              <circle cx="88" cy="30" r="8" fill="#fff" />
-            </g>
-          </g>
-          <!-- Sleigh body -->
-          <path d="M8 120 L232 120 Q256 120 254 150 Q250 180 212 182 L42 182 Q12 182 8 150 Z" fill="url(#sleighGrad)" stroke="#d4a843" stroke-width="4" />
-          <path d="M40 150 q20 -20 40 0 t40 0 t40 0 t40 0" stroke="#ffd36b" stroke-width="3" fill="none" opacity=".9" />
-          <text x="130" y="172" text-anchor="middle" font-family="Mountains of Christmas, cursive" font-size="16" font-weight="700" fill="#fff">OFFICE SANTA</text>
-          <path d="M60 182 L60 204 M204 182 L204 204" stroke="#d4a843" stroke-width="5" />
-          <path d="M14 206 L244 206 Q280 206 278 182" stroke="#d4a843" stroke-width="7" fill="none" stroke-linecap="round" />
-        </svg>
+    <div class="avengers-stage" id="hero-stage">
+      <div class="heroes-row">
+        <!-- 1. Iron Man -->
+        <div class="hero-card hero-ironman">
+          <div class="hero-art"><img src="assets/heroes/ironman.jpg?v=2" alt="Iron Man" loading="eager" /></div>
+          <div class="hero-tag im-tag">🦾 IRON MAN</div>
+          <div class="hero-sub">Saved &amp; Helped</div>
+        </div>
+
+        <!-- 2. Captain America -->
+        <div class="hero-card hero-captain">
+          <div class="hero-art"><img src="assets/heroes/captain.jpg?v=3" alt="Captain America" loading="eager" /></div>
+          <div class="hero-tag cap-tag">🛡️ CAPTAIN AMERICA</div>
+          <div class="hero-sub">Your Guardian</div>
+        </div>
+
+        <!-- 3. Hulk -->
+        <div class="hero-card hero-hulk">
+          <div class="hero-art"><img src="assets/heroes/hulk.jpg?v=2" alt="Hulk" loading="eager" /></div>
+          <div class="hero-tag hulk-tag">💚 HULK</div>
+          <div class="hero-sub">Crisis Buddy</div>
+        </div>
+
+        <!-- 4. Spider-Man -->
+        <div class="hero-card hero-spiderman">
+          <div class="hero-art"><img src="assets/heroes/spiderman.jpg?v=2" alt="Spider-Man" loading="eager" /></div>
+          <div class="hero-tag spidey-tag">🕷️ SPIDER-MAN</div>
+          <div class="hero-sub">Best Buddy</div>
+        </div>
+
+        <!-- 5. Doctor Strange -->
+        <div class="hero-card hero-strange">
+          <div class="hero-art"><img src="assets/heroes/strange.jpg?v=1" alt="Doctor Strange" loading="eager" /></div>
+          <div class="hero-tag strange-tag">🌀 DOCTOR STRANGE</div>
+          <div class="hero-sub">Impossible → Possible</div>
+        </div>
       </div>
+
       <div class="speech-bubble" role="status">
-        <p class="hohoho">Ho! Ho! Ho!</p>
-        <p>Sleigh parked, gifts loaded—time to crown your Office Santa!</p>
+        <p class="hohoho">AVENGERS ASSEMBLE!</p>
+        <p>Happy New Year 2027 — Nominate your Office Avengers &amp; drop a Secret Hero Gift!</p>
         <p id="intro-welcome" class="intro-welcome"></p>
       </div>
     </div>
-    <button id="intro-enter" class="btn btn-primary btn-lg intro-enter" type="button">🎄 Enter Dashboard</button>
+    <button id="intro-enter" class="btn btn-primary btn-lg intro-enter" type="button">⚡ Enter Avengers HQ</button>
   </section>
 
   <!-- ===================== DASHBOARD ===================== -->
@@ -147,10 +116,10 @@
       <div class="brand">
         <img id="topbar-logo" class="company-logo" alt="Company logo" hidden />
         <span id="topbar-logo-sep" class="logo-sep" hidden aria-hidden="true"></span>
-        <span class="brand-icon">🎅</span>
+        <span class="brand-icon">⚡</span>
         <div>
-          <div class="brand-name">Office Santa</div>
-          <div class="brand-tag">Christmas &amp; New Year Thanksgiving</div>
+          <div class="brand-name">Office Avengers</div>
+          <div class="brand-tag">Happy New Year 2027</div>
         </div>
       </div>
       <div class="topbar-actions">
@@ -170,75 +139,81 @@
       <section class="card composer" aria-labelledby="composer-title">
         <div class="composer-head">
           <div>
-            <h2 id="composer-title" class="section-title">Nominate your Office Santa</h2>
-            <p class="muted">Pick a category, choose who made your year brighter and leave them a note.</p>
+            <h2 id="composer-title" class="section-title">Nominate Your Office Avenger</h2>
+            <p class="muted">Crown a teammate for 2027, or send an anonymous <b>Secret Hero Gift</b>!</p>
           </div>
-          <button id="multi-toggle" class="btn btn-gold say-more" type="button" aria-pressed="false">✨ Say Thanks to More</button>
+          <button id="multi-toggle" class="btn btn-gold say-more" type="button" aria-pressed="false">✨ Nominate Multiple</button>
         </div>
 
-        <div class="category-grid" role="radiogroup" aria-label="Nomination category" id="category-grid"></div>
-        <div id="secret-notice" class="secret-notice" hidden>🔒 <b>Secret Santa Mode:</b> Your identity stays anonymous and your message is encrypted for the recipient only. Even Admin can’t read it — Admin only sees that they have a Secret Santa.</div>
+        <div class="category-grid" role="radiogroup" aria-label="Avenger nomination category" id="category-grid"></div>
+
+        <div id="gift-picker" class="gift-picker" hidden>
+          <div class="secret-notice">🔒 <b>Secret Hero Gift:</b> Completely anonymous &amp; encrypted for the recipient only! Even Admin can’t see who sent it, which hero you gifted, or your message.</div>
+          <div class="gift-label">Pick a funny Secret Hero Gift:</div>
+          <div class="gift-grid" role="radiogroup" aria-label="Secret hero gift choice" id="gift-grid"></div>
+        </div>
 
         <div id="multi-bar" class="multi-bar" hidden>
           <div class="multi-bar-head">
-            <strong>Selected Santas <span id="multi-count">(0)</span></strong>
-            <button id="apply-batch" class="btn btn-sm btn-ghost-dark" type="button">Apply current category to all</button>
+            <strong>Selected Heroes <span id="multi-count">(0)</span></strong>
+            <button id="apply-batch" class="btn btn-sm btn-ghost-dark" type="button">Apply current hero to all</button>
           </div>
           <div id="multi-chips" class="chips"></div>
         </div>
 
         <div class="recipient-tools">
-          <input id="recipient-search" type="search" placeholder="🔍 Search by name, team, floor…" aria-label="Search employees" />
+          <input id="recipient-search" type="search" placeholder="🔍 Search by name, team, manager…" aria-label="Search employees" />
+          <button id="team-filter-btn" class="btn btn-sm btn-ghost-dark team-filter-btn" type="button" aria-pressed="false">👥 My Team only</button>
           <span id="recipient-hint" class="muted small"></span>
         </div>
         <div id="recipient-list" class="recipient-list" role="listbox" aria-label="Employees"></div>
 
-        <label class="note-label" for="thanks-message">Your personal thank-you note</label>
-        <textarea id="thanks-message" rows="3" maxlength="500" placeholder="Thank you for… 🎄"></textarea>
+        <label class="note-label" for="thanks-message">Your Happy New Year hero message</label>
+        <textarea id="thanks-message" rows="3" maxlength="500" placeholder="Happy New Year! You’re my Avenger because… 🎆"></textarea>
         <div class="note-foot">
           <div class="quick-notes" id="quick-notes"></div>
           <span id="char-count" class="muted small">0/500</span>
         </div>
-        <button id="submit-btn" class="btn btn-primary btn-lg btn-block" type="button">🎁 Send Thanks</button>
+        <button id="submit-btn" class="btn btn-primary btn-lg btn-block" type="button">⚡ Send Nomination</button>
       </section>
 
       <aside class="side">
         <section class="card admin-dash-card" id="admin-summary-card" hidden></section>
         <section class="card stats-card" id="stats-card"></section>
         <section class="card" aria-labelledby="sent-title">
-          <h3 id="sent-title" class="card-title">💌 My Sent Thanks</h3>
+          <h3 id="sent-title" class="card-title">💌 My Sent Nominations</h3>
           <div id="sent-list" class="sent-list"></div>
         </section>
         <section class="card" id="leaderboard-card" aria-labelledby="lb-title"></section>
       </aside>
     </main>
-    <footer class="footer">Made with ❤️ for the office · Ho! Ho! Ho! 🎄</footer>
+    <footer class="footer">Happy New Year 2027 · Avengers Assemble ⚡🎆</footer>
   </div>
 
   <!-- ===================== NOTIFICATION DRAWER ===================== -->
   <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
   <aside id="notif-drawer" class="drawer" aria-label="Notifications" aria-hidden="true">
     <div class="drawer-head">
-      <h2 class="drawer-title">🎅 Your Santa Inbox</h2>
+      <h2 class="drawer-title">⚡ Your Avengers Inbox</h2>
       <button class="icon-btn close-btn" data-close-drawer type="button" aria-label="Close">✕</button>
     </div>
     <div class="tabs" role="tablist">
-      <button class="tab active" data-dtab="received" role="tab">Made me Santa <span id="dtab-received-count"></span></button>
+      <button class="tab active" data-dtab="received" role="tab">Hero Shoutouts <span id="dtab-received-count"></span></button>
       <button class="tab" data-dtab="replies" role="tab">Thank-you backs <span id="dtab-replies-count"></span></button>
     </div>
     <div id="drawer-body" class="drawer-body"></div>
   </aside>
 
-  <!-- ===================== SANTA MODAL ===================== -->
+  <!-- ===================== CELEBRATION MODAL ===================== -->
   <div id="santa-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="santa-modal-title">
     <div class="modal-card santa-card">
       <button class="icon-btn close-btn" data-close-modal type="button" aria-label="Close">✕</button>
-      <div class="santa-hat-icon">🎅</div>
+      <div class="santa-hat-icon" id="modal-hero-icon">⚡</div>
       <h2 id="santa-modal-title" class="santa-title"></h2>
       <div id="santa-modal-body"></div>
       <div class="modal-actions">
-        <button id="santa-reply-btn" class="btn btn-primary" type="button">🙏 Say Thank You Back</button>
-        <button id="santa-view-all" class="btn btn-gold" type="button">📬 View all thanks</button>
+        <button id="santa-reply-btn" class="btn btn-primary" type="button">⚡ Say Thank You Back</button>
+        <button id="santa-view-all" class="btn btn-gold" type="button">📬 View all shoutouts</button>
       </div>
     </div>
   </div>
@@ -263,6 +238,17 @@
     <div class="modal-card admin-card">
       <button class="icon-btn close-btn" data-close-modal type="button" aria-label="Close">✕</button>
       <h2 id="admin-title" class="modal-title">⚙️ Admin / HR Console</h2>
+      <div class="admin-company-bar">
+        <label for="admin-company-select">🏢 Company:</label>
+        <select id="admin-company-select"></select>
+        <button id="admin-add-company-btn" class="btn btn-sm btn-gold" type="button">+ Add Company</button>
+        <button id="admin-del-company-btn" class="btn btn-sm btn-ghost-dark" type="button" hidden title="Delete selected company" aria-label="Delete selected company">🗑️</button>
+      </div>
+      <form id="add-company-form" class="add-company-form" hidden>
+        <input name="name" placeholder="New company name (e.g. Stark Industries)" required />
+        <button class="btn btn-sm btn-primary" type="submit">Create</button>
+        <button id="cancel-add-company" class="btn btn-sm btn-ghost-dark" type="button">Cancel</button>
+      </form>
       <div class="tabs" role="tablist">
         <button class="tab active" data-atab="upload" role="tab">Upload Excel</button>
         <button class="tab" data-atab="directory" role="tab">Directory</button>
@@ -271,7 +257,7 @@
       </div>
 
       <div class="admin-panel" data-apanel="upload">
-        <p class="muted">Upload an <b>.xlsx</b> or <b>.csv</b> with either the Quickinsure sheet columns (<code>Emp ID</code>, <code>Emp Name</code>, <code>DOJ</code>, <code>Email ID</code>, <code>Manager Name</code>, <code>Teams</code>) or generic columns (<code>Employee Name</code>, <code>Email ID</code>, <code>Team Name</code>, optional <code>Floor</code> &amp; <code>Role / Guardian</code>). Rows are de-duplicated by Email ID.</p>
+        <p class="muted">Upload an <b>.xlsx</b> or <b>.csv</b> for the selected company (<b id="upload-company-name">Quickinsure</b>). Supports columns: <code>Emp ID</code>, <code>Emp Name</code>, <code>DOJ</code>, <code>Email ID</code>, <code>Mobile Number</code>, <code>Manager Name</code>, <code>Teams</code> (or generic <code>Employee Name</code>, <code>Email ID</code>, <code>Team Name</code>, <code>Floor</code>, <code>Role</code>). Provide Email ID and/or Mobile Number per employee.</p>
         <div class="template-row">
           <button id="tpl-csv" class="btn btn-sm btn-ghost-dark" type="button">⬇️ Sample CSV template</button>
           <button id="tpl-xlsx" class="btn btn-sm btn-ghost-dark" type="button">⬇️ Sample Excel template</button>
@@ -283,7 +269,7 @@
           <span class="muted small">.xlsx · .xls · .csv</span>
         </label>
         <div class="import-mode">
-          <label><input type="radio" name="import-mode" value="merge" checked /> Merge with existing (update by email)</label>
+          <label><input type="radio" name="import-mode" value="merge" checked /> Merge with existing (update by email/mobile)</label>
           <label><input type="radio" name="import-mode" value="replace" /> Replace entire directory</label>
         </div>
         <div id="import-preview"></div>
@@ -293,7 +279,8 @@
         <form id="add-emp-form" class="add-emp">
           <input name="empId" placeholder="Emp ID" />
           <input name="name" placeholder="Employee name" required />
-          <input name="email" type="email" placeholder="Email ID" required />
+          <input name="email" type="text" placeholder="User ID / Email ID" />
+          <input name="phone" type="tel" inputmode="tel" placeholder="Mobile Number" />
           <input name="team" list="team-options" placeholder="Team" required />
           <input name="manager" list="manager-options" placeholder="Manager name" />
           <button class="btn btn-sm btn-primary" type="submit">Add</button>
@@ -311,11 +298,11 @@
           <label class="switch"><input type="checkbox" id="set-self" /><span class="slider"></span> Allow self-nomination</label>
         </div>
         <div class="template-row">
-          <button id="export-noms" class="btn btn-sm btn-primary" type="button">⬇️ Export all thanks (CSV)</button>
+          <button id="export-noms" class="btn btn-sm btn-primary" type="button">⬇️ Export all nominations (CSV)</button>
           <button id="export-summary" class="btn btn-sm btn-gold" type="button">⬇️ Export summary (CSV)</button>
-          <button id="reset-demo" class="btn btn-sm btn-ghost-dark" type="button">♻️ Reset demo data</button>
+          <button id="reset-demo" class="btn btn-sm btn-ghost-dark" type="button">♻️ Reset company data</button>
         </div>
-        <h3 class="card-title">🏆 Top Office Santas</h3>
+        <h3 class="card-title">🏆 Top Office Avengers</h3>
         <div id="summary-top" class="table-wrap"></div>
         <h3 class="card-title">📊 Sent vs. received</h3>
         <div id="summary-table" class="table-wrap"></div>
@@ -324,7 +311,7 @@
       </div>
 
       <div class="admin-panel" data-apanel="branding" hidden>
-        <p class="muted">Upload your company logo (PNG, JPG, SVG, or WebP) to display it at the top of the login screen and dashboard header.</p>
+        <p class="muted">Upload a logo (PNG, JPG, SVG, or WebP) for <b id="branding-company-name">Quickinsure</b>. It displays at the top of the dashboard header for employees of this company only (not on the login page).</p>
         <div id="logo-preview-box" class="logo-preview-box">
           <img id="logo-preview-img" alt="Company logo preview" hidden />
           <span id="logo-preview-empty" class="muted small">No company logo uploaded yet.</span>

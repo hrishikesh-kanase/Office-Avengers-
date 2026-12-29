@@ -1,27 +1,38 @@
 /* =========================================================================
- * Office Santa — Vercel Serverless Function backed by Neon Postgres
+ * Office Santa — Multi-company Vercel Serverless API (Neon Postgres)
  * -------------------------------------------------------------------------
  * Routes:
- *   GET  /api/store?viewer=<email>
+ *   GET  /api/store?viewer=<email>&companyId=<optional, admin only>
  *   POST /api/store  { action, ...payload }
  *
- * Security:
+ * Security & Isolation:
  * - Reads DATABASE_URL (or POSTGRES_URL) strictly from server env vars.
- * - Secret Santa privacy is enforced server-side:
- *   * Sender identity (`fromEmail`) of a secret nomination is NEVER sent
- *     to the recipient, Admin, or any other viewer.
- *   * Encrypted ciphertext (`encryptedMessage`) is ONLY sent to the exact
- *     recipient email (`toEmail`).
- *   * Replies to secret nominations route server-side via nominationId lookup
- *     so the recipient never learns the sender's email.
- *   * Admin mutations require `actorEmail` in ADMIN_EMAILS.
+ * - Schema migration is non-destructive (ALTER TABLE ... ADD COLUMN IF NOT EXISTS)
+ *   so existing Quickinsure employees, nominations, replies, and logo persist.
+ * - Strict tenant isolation: non-admin viewers ALWAYS receive ONLY their own
+ *   company's employees, nominations, replies, logo, and settings.
+ * - Unauthenticated GET (no viewer) returns zero employee/nomination rows.
+ * - Secret Santa privacy is enforced server-side: sender identity is NEVER
+ *   exposed to the recipient, Admin, or any other viewer.
  * ========================================================================= */
 import { neon } from '@neondatabase/serverless';
 
+const DEFAULT_COMPANY_ID = 'quickinsure';
+const DEFAULT_COMPANY_NAME = 'Quickinsure';
 const ADMIN_EMAILS = new Set(['hrishikesh.k@quickinsure.co.in']);
-const VALID_CATEGORIES = new Set(['team', 'floor', 'guardian', 'secret']);
+const VALID_CATEGORIES = new Set(['ironman', 'captain', 'hulk', 'spiderman', 'strange', 'gift', 'team', 'floor', 'guardian', 'secret']);
+const DEFAULT_SETTINGS = { allowSelfNomination: false, showLeaderboard: true, companyLogo: '' };
+
 const norm = (v) => String(v || '').trim().toLowerCase();
 const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+const normPhone = (v) => String(v || '').replace(/\D/g, '');
+const slugify = (v) =>
+  String(v || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'company';
 const uid = () =>
   globalThis.crypto?.randomUUID
     ? globalThis.crypto.randomUUID()
@@ -43,6 +54,17 @@ async function ensureSchema() {
     _schemaReady = (async () => {
       const sql = getSql();
       await sql`
+        CREATE TABLE IF NOT EXISTS os_companies (
+          id TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          logo TEXT NOT NULL DEFAULT '',
+          allow_self_nomination BOOLEAN NOT NULL DEFAULT FALSE,
+          show_leaderboard BOOLEAN NOT NULL DEFAULT TRUE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+      await sql`
         CREATE TABLE IF NOT EXISTS os_employees (
           email TEXT PRIMARY KEY,
           emp_id TEXT NOT NULL DEFAULT '',
@@ -52,6 +74,8 @@ async function ensureSchema() {
           role TEXT NOT NULL DEFAULT '',
           manager TEXT NOT NULL DEFAULT '',
           doj TEXT NOT NULL DEFAULT '',
+          phone TEXT NOT NULL DEFAULT '',
+          company_id TEXT NOT NULL DEFAULT 'quickinsure',
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `;
@@ -65,6 +89,7 @@ async function ensureSchema() {
           message TEXT NOT NULL DEFAULT '',
           encrypted_message JSONB,
           batch_id TEXT NOT NULL,
+          company_id TEXT NOT NULL DEFAULT 'quickinsure',
           read BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
@@ -77,6 +102,7 @@ async function ensureSchema() {
           to_email TEXT NOT NULL,
           emoji TEXT NOT NULL DEFAULT '🙏',
           message TEXT NOT NULL,
+          company_id TEXT NOT NULL DEFAULT 'quickinsure',
           read BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
@@ -92,6 +118,28 @@ async function ensureSchema() {
         )
       `;
       await sql`INSERT INTO os_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING`;
+
+      // Non-destructive column upgrades for existing databases
+      await sql`ALTER TABLE os_employees ADD COLUMN IF NOT EXISTS company_id TEXT NOT NULL DEFAULT 'quickinsure'`;
+      await sql`ALTER TABLE os_employees ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE os_nominations ADD COLUMN IF NOT EXISTS company_id TEXT NOT NULL DEFAULT 'quickinsure'`;
+      await sql`ALTER TABLE os_replies ADD COLUMN IF NOT EXISTS company_id TEXT NOT NULL DEFAULT 'quickinsure'`;
+
+      // Migrate existing os_settings into default Quickinsure company row (idempotent)
+      const [sRow] = await sql`
+        SELECT allow_self_nomination, show_leaderboard, company_logo FROM os_settings WHERE id = 1
+      `;
+      await sql`
+        INSERT INTO os_companies (id, name, logo, allow_self_nomination, show_leaderboard)
+        VALUES (
+          ${DEFAULT_COMPANY_ID},
+          ${DEFAULT_COMPANY_NAME},
+          ${sRow?.company_logo || ''},
+          ${!!sRow?.allow_self_nomination},
+          ${sRow?.show_leaderboard !== false}
+        )
+        ON CONFLICT (id) DO NOTHING
+      `;
     })().catch((err) => {
       _schemaReady = null;
       throw err;
@@ -114,11 +162,24 @@ function assertAdmin(actorEmail) {
   return ADMIN_EMAILS.has(norm(actorEmail));
 }
 
+function mapCompany(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    name: r.name || r.id,
+    logo: r.logo || '',
+    allowSelfNomination: !!r.allow_self_nomination,
+    showLeaderboard: r.show_leaderboard !== false,
+  };
+}
+
 function mapEmployee(r) {
   return {
     empId: r.emp_id || '',
     name: r.name || '',
     email: norm(r.email),
+    phone: r.phone || '',
+    companyId: r.company_id || DEFAULT_COMPANY_ID,
     team: r.team || 'General',
     floor: r.floor || 'Main Floor',
     role: r.role || '',
@@ -127,12 +188,43 @@ function mapEmployee(r) {
   };
 }
 
-function mapSettings(r) {
+function settingsFromCompany(c) {
+  if (!c) return { ...DEFAULT_SETTINGS };
   return {
-    allowSelfNomination: !!r?.allow_self_nomination,
-    showLeaderboard: r?.show_leaderboard !== false,
-    companyLogo: r?.company_logo || '',
+    allowSelfNomination: !!c.allowSelfNomination,
+    showLeaderboard: c.showLeaderboard !== false,
+    companyLogo: c.logo || '',
   };
+}
+
+async function findEmployeeByIdentifier(sql, rawIdentifier) {
+  const raw = String(rawIdentifier || '').trim();
+  if (!raw) return null;
+  const lower = norm(raw);
+  const directRows = await sql`
+    SELECT email, emp_id, name, team, floor, role, manager, doj, phone, company_id
+    FROM os_employees
+    WHERE LOWER(email) = ${lower}
+    LIMIT 1
+  `;
+  if (directRows[0]) return directRows[0];
+  const digits = normPhone(raw);
+  if (digits.length < 7) return null;
+  const last10 = digits.length >= 10 ? digits.slice(-10) : digits;
+  const rows = await sql`
+    SELECT email, emp_id, name, team, floor, role, manager, doj, phone, company_id
+    FROM os_employees
+    WHERE phone <> ''
+      AND (
+        REGEXP_REPLACE(phone, '[^0-9]', '', 'g') = ${digits}
+        OR (
+          LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '', 'g')) >= 10
+          AND RIGHT(REGEXP_REPLACE(phone, '[^0-9]', '', 'g'), 10) = ${last10}
+        )
+      )
+    LIMIT 1
+  `;
+  return rows[0] || null;
 }
 
 export async function GET(request) {
@@ -141,27 +233,92 @@ export async function GET(request) {
     const sql = getSql();
     const url = new URL(request.url);
     const viewer = norm(url.searchParams.get('viewer'));
+    const requestedCompanyId = norm(url.searchParams.get('companyId'));
 
-    const [empRows, nomRows, repRows, setRows] = await Promise.all([
-      sql`SELECT email, emp_id, name, team, floor, role, manager, doj FROM os_employees ORDER BY team, name`,
-      sql`SELECT id, from_email, to_email, category, is_secret, message, encrypted_message, batch_id, read, created_at FROM os_nominations ORDER BY created_at DESC`,
-      sql`SELECT id, nomination_id, from_email, to_email, emoji, message, read, created_at FROM os_replies ORDER BY created_at DESC`,
-      sql`SELECT allow_self_nomination, show_leaderboard, company_logo, seeded FROM os_settings WHERE id = 1`,
+    const [sRow] = await sql`SELECT seeded FROM os_settings WHERE id = 1`;
+    const seeded = !!sRow?.seeded;
+
+    // Never expose any company's employee directory before login
+    if (!viewer) {
+      return json({
+        ok: true,
+        seeded,
+        viewerEmployee: null,
+        company: null,
+        companies: [],
+        employees: [],
+        nominations: [],
+        replies: [],
+        settings: { ...DEFAULT_SETTINGS },
+      });
+    }
+
+    const viewerRow = await findEmployeeByIdentifier(sql, viewer);
+    if (!viewerRow) {
+      return json({
+        ok: true,
+        seeded,
+        viewerEmployee: null,
+        company: null,
+        companies: [],
+        employees: [],
+        nominations: [],
+        replies: [],
+        settings: { ...DEFAULT_SETTINGS },
+      });
+    }
+
+    const viewerEmail = norm(viewerRow.email);
+    const viewerIsAdmin = assertAdmin(viewerEmail);
+    const companyRows = await sql`
+      SELECT id, name, logo, allow_self_nomination, show_leaderboard
+      FROM os_companies
+      ORDER BY CASE WHEN id = 'quickinsure' THEN 0 ELSE 1 END, name
+    `;
+    const allCompanies = companyRows.map(mapCompany);
+    const companyMap = new Map(allCompanies.map((c) => [c.id, c]));
+
+    let activeCompanyId = viewerRow.company_id || DEFAULT_COMPANY_ID;
+    if (viewerIsAdmin && requestedCompanyId && companyMap.has(requestedCompanyId)) {
+      activeCompanyId = requestedCompanyId;
+    }
+    const activeCompany = companyMap.get(activeCompanyId) || allCompanies[0] || null;
+    if (activeCompany) activeCompanyId = activeCompany.id;
+
+    const [empRows, nomRows, repRows] = await Promise.all([
+      sql`
+        SELECT email, emp_id, name, team, floor, role, manager, doj, phone, company_id
+        FROM os_employees
+        WHERE company_id = ${activeCompanyId}
+        ORDER BY team, name
+      `,
+      sql`
+        SELECT id, from_email, to_email, category, is_secret, message, encrypted_message, batch_id, read, created_at, company_id
+        FROM os_nominations
+        WHERE company_id = ${activeCompanyId}
+        ORDER BY created_at DESC
+      `,
+      sql`
+        SELECT id, nomination_id, from_email, to_email, emoji, message, read, created_at, company_id
+        FROM os_replies
+        WHERE company_id = ${activeCompanyId}
+        ORDER BY created_at DESC
+      `,
     ]);
 
     const secretNomIds = new Set();
     const nominations = nomRows.map((row) => {
       const fromEmail = norm(row.from_email);
       const toEmail = norm(row.to_email);
-      const isSecret = !!row.is_secret || row.category === 'secret';
+      const isSecret = !!row.is_secret || row.category === 'gift' || row.category === 'secret';
       if (isSecret) {
         secretNomIds.add(row.id);
         let exposedFrom = '[secret]';
         let encryptedMessage = null;
-        if (viewer && viewer === toEmail) {
+        if (viewerEmail === toEmail) {
           exposedFrom = '[secret]';
           encryptedMessage = row.encrypted_message || null;
-        } else if (viewer && viewer === fromEmail) {
+        } else if (viewerEmail === fromEmail) {
           exposedFrom = fromEmail;
           encryptedMessage = null;
         }
@@ -169,7 +326,8 @@ export async function GET(request) {
           id: row.id,
           fromEmail: exposedFrom,
           toEmail,
-          category: 'secret',
+          companyId: row.company_id || activeCompanyId,
+          category: row.category === 'secret' ? 'secret' : 'gift',
           isSecret: true,
           message: '',
           encryptedMessage,
@@ -182,6 +340,7 @@ export async function GET(request) {
         id: row.id,
         fromEmail,
         toEmail,
+        companyId: row.company_id || activeCompanyId,
         category: row.category,
         isSecret: false,
         message: row.message || '',
@@ -197,13 +356,14 @@ export async function GET(request) {
       const toEmail = norm(row.to_email);
       const isSecretReply = secretNomIds.has(row.nomination_id);
       if (isSecretReply) {
-        const isSender = viewer && viewer === fromEmail;
-        const isRecipient = viewer && viewer === toEmail;
+        const isSender = viewerEmail === fromEmail;
+        const isRecipient = viewerEmail === toEmail;
         return {
           id: row.id,
           nominationId: row.nomination_id,
           fromEmail,
           toEmail: isRecipient ? toEmail : '[secret]',
+          companyId: row.company_id || activeCompanyId,
           emoji: row.emoji || '🙏',
           message: isSender || isRecipient ? row.message || '' : '',
           read: !!row.read,
@@ -215,6 +375,7 @@ export async function GET(request) {
         nominationId: row.nomination_id,
         fromEmail,
         toEmail,
+        companyId: row.company_id || activeCompanyId,
         emoji: row.emoji || '🙏',
         message: row.message || '',
         read: !!row.read,
@@ -222,14 +383,16 @@ export async function GET(request) {
       };
     });
 
-    const sRow = setRows[0];
     return json({
       ok: true,
-      seeded: !!sRow?.seeded,
+      seeded,
+      viewerEmployee: mapEmployee(viewerRow),
+      company: activeCompany,
+      companies: viewerIsAdmin ? allCompanies : activeCompany ? [activeCompany] : [],
       employees: empRows.map(mapEmployee),
       nominations,
       replies,
-      settings: mapSettings(sRow),
+      settings: settingsFromCompany(activeCompany),
     });
   } catch (err) {
     console.error('[api/store GET]', err);
@@ -237,14 +400,17 @@ export async function GET(request) {
   }
 }
 
-async function upsertEmployeeBatch(sql, incoming) {
+async function upsertEmployeeBatch(sql, incoming, companyId) {
+  const cid = norm(companyId) || DEFAULT_COMPANY_ID;
   let added = 0;
   let updated = 0;
   const existing = await sql`SELECT email FROM os_employees`;
   const existingSet = new Set(existing.map((r) => norm(r.email)));
 
   for (const raw of incoming) {
-    const email = norm(raw.email);
+    const phoneDigits = normPhone(raw.phone);
+    let email = norm(raw.email);
+    if (!email && phoneDigits.length >= 7) email = `mobile:${phoneDigits}`;
     if (!email) continue;
     const empId = clean(raw.empId);
     const name = clean(raw.name);
@@ -253,14 +419,15 @@ async function upsertEmployeeBatch(sql, incoming) {
     const role = clean(raw.role);
     const manager = clean(raw.manager);
     const doj = clean(raw.doj);
+    const phone = clean(raw.phone);
     if (existingSet.has(email)) updated++;
     else {
       added++;
       existingSet.add(email);
     }
     await sql`
-      INSERT INTO os_employees (email, emp_id, name, team, floor, role, manager, doj, updated_at)
-      VALUES (${email}, ${empId}, ${name}, ${team}, ${floor}, ${role}, ${manager}, ${doj}, NOW())
+      INSERT INTO os_employees (email, emp_id, name, team, floor, role, manager, doj, phone, company_id, updated_at)
+      VALUES (${email}, ${empId}, ${name}, ${team}, ${floor}, ${role}, ${manager}, ${doj}, ${phone}, ${cid}, NOW())
       ON CONFLICT (email) DO UPDATE SET
         emp_id = EXCLUDED.emp_id,
         name = EXCLUDED.name,
@@ -269,10 +436,12 @@ async function upsertEmployeeBatch(sql, incoming) {
         role = EXCLUDED.role,
         manager = EXCLUDED.manager,
         doj = EXCLUDED.doj,
+        phone = EXCLUDED.phone,
+        company_id = EXCLUDED.company_id,
         updated_at = NOW()
     `;
   }
-  const [{ cnt }] = await sql`SELECT COUNT(*)::int AS cnt FROM os_employees`;
+  const [{ cnt }] = await sql`SELECT COUNT(*)::int AS cnt FROM os_employees WHERE company_id = ${cid}`;
   return { added, updated, total: cnt };
 }
 
@@ -283,9 +452,106 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     const action = body?.action;
 
+    if (action === 'login') {
+      const identifier = String(body.identifier || '').trim();
+      if (!identifier) return json({ ok: false, error: 'Please enter your User ID.' }, 400);
+      if (identifier.length < 2) {
+        return json({ ok: false, error: 'Please enter a valid User ID.' }, 400);
+      }
+      const empRow = await findEmployeeByIdentifier(sql, identifier);
+      if (!empRow) {
+        return json(
+          { ok: false, error: '⚡ Avengers HQ can’t find that User ID in the directory. Check with your Admin!' },
+          404
+        );
+      }
+      const cid = empRow.company_id || DEFAULT_COMPANY_ID;
+      const [compRow] = await sql`
+        SELECT id, name, logo, allow_self_nomination, show_leaderboard
+        FROM os_companies
+        WHERE id = ${cid}
+        LIMIT 1
+      `;
+      return json({
+        ok: true,
+        employee: mapEmployee(empRow),
+        company: mapCompany(compRow) || { id: cid, name: cid, logo: '', allowSelfNomination: false, showLeaderboard: true },
+      });
+    }
+
+    if (action === 'createCompany') {
+      if (!assertAdmin(body.actorEmail)) return json({ ok: false, error: 'Admin access required.' }, 403);
+      const name = clean(body.name);
+      if (!name) return json({ ok: false, error: 'Company name is required.' }, 400);
+      const baseSlug = slugify(name);
+      let id = baseSlug;
+      let suffix = 2;
+      while ((await sql`SELECT id FROM os_companies WHERE id = ${id} LIMIT 1`).length > 0) {
+        id = `${baseSlug}-${suffix++}`;
+      }
+      const logo = typeof body.logo === 'string' ? body.logo : '';
+      const [row] = await sql`
+        INSERT INTO os_companies (id, name, logo, allow_self_nomination, show_leaderboard)
+        VALUES (${id}, ${name}, ${logo}, FALSE, TRUE)
+        RETURNING id, name, logo, allow_self_nomination, show_leaderboard
+      `;
+      return json({ ok: true, company: mapCompany(row) });
+    }
+
+    if (action === 'updateCompany') {
+      if (!assertAdmin(body.actorEmail)) return json({ ok: false, error: 'Admin access required.' }, 403);
+      const companyId = norm(body.companyId);
+      if (!companyId) return json({ ok: false, error: 'Company ID required.' }, 400);
+      const [cur] = await sql`
+        SELECT id, name, logo, allow_self_nomination, show_leaderboard
+        FROM os_companies WHERE id = ${companyId} LIMIT 1
+      `;
+      if (!cur) return json({ ok: false, error: 'Company not found.' }, 404);
+      const name = clean(body.name) || cur.name;
+      const logo = typeof body.logo === 'string' ? body.logo : cur.logo;
+      const allowSelf = typeof body.allowSelfNomination === 'boolean' ? body.allowSelfNomination : !!cur.allow_self_nomination;
+      const showLb = typeof body.showLeaderboard === 'boolean' ? body.showLeaderboard : cur.show_leaderboard !== false;
+      const [updated] = await sql`
+        UPDATE os_companies
+        SET name = ${name},
+            logo = ${logo},
+            allow_self_nomination = ${allowSelf},
+            show_leaderboard = ${showLb},
+            updated_at = NOW()
+        WHERE id = ${companyId}
+        RETURNING id, name, logo, allow_self_nomination, show_leaderboard
+      `;
+      if (companyId === DEFAULT_COMPANY_ID) {
+        await sql`
+          UPDATE os_settings
+          SET allow_self_nomination = ${allowSelf}, show_leaderboard = ${showLb}, company_logo = ${logo}, updated_at = NOW()
+          WHERE id = 1
+        `;
+      }
+      return json({ ok: true, company: mapCompany(updated) });
+    }
+
+    if (action === 'deleteCompany') {
+      if (!assertAdmin(body.actorEmail)) return json({ ok: false, error: 'Admin access required.' }, 403);
+      const companyId = norm(body.companyId);
+      if (!companyId) return json({ ok: false, error: 'Company ID required.' }, 400);
+      if (companyId === DEFAULT_COMPANY_ID) {
+        return json({ ok: false, error: 'The default Quickinsure company cannot be deleted.' }, 400);
+      }
+      const adminEmp = await findEmployeeByIdentifier(sql, body.actorEmail);
+      if (adminEmp && adminEmp.company_id === companyId) {
+        return json({ ok: false, error: 'You cannot delete the company you are currently assigned to.' }, 400);
+      }
+      await sql`DELETE FROM os_replies WHERE company_id = ${companyId}`;
+      await sql`DELETE FROM os_nominations WHERE company_id = ${companyId}`;
+      await sql`DELETE FROM os_employees WHERE company_id = ${companyId}`;
+      await sql`DELETE FROM os_companies WHERE id = ${companyId}`;
+      return json({ ok: true });
+    }
+
     if (action === 'initSeed') {
       const [sRow] = await sql`SELECT seeded FROM os_settings WHERE id = 1`;
-      const [{ cnt }] = await sql`SELECT COUNT(*)::int AS cnt FROM os_employees`;
+      const [{ cnt }] = await sql`SELECT COUNT(*)::int AS cnt FROM os_employees WHERE company_id = ${DEFAULT_COMPANY_ID}`;
       if (!sRow?.seeded || cnt === 0) {
         const list = Array.isArray(body.employees) ? body.employees : [];
         if (list.length) {
@@ -293,7 +559,7 @@ export async function POST(request) {
             const email = norm(raw.email);
             if (!email) continue;
             await sql`
-              INSERT INTO os_employees (email, emp_id, name, team, floor, role, manager, doj)
+              INSERT INTO os_employees (email, emp_id, name, team, floor, role, manager, doj, phone, company_id)
               VALUES (
                 ${email},
                 ${clean(raw.empId)},
@@ -302,7 +568,9 @@ export async function POST(request) {
                 ${clean(raw.floor) || 'Main Floor'},
                 ${clean(raw.role)},
                 ${clean(raw.manager)},
-                ${clean(raw.doj)}
+                ${clean(raw.doj)},
+                ${clean(raw.phone)},
+                ${DEFAULT_COMPANY_ID}
               )
               ON CONFLICT (email) DO NOTHING
             `;
@@ -315,36 +583,53 @@ export async function POST(request) {
 
     if (action === 'resetAll') {
       if (!assertAdmin(body.actorEmail)) return json({ ok: false, error: 'Admin access required.' }, 403);
+      const companyId = norm(body.companyId) || DEFAULT_COMPANY_ID;
       const list = Array.isArray(body.employees) ? body.employees : [];
-      await sql`DELETE FROM os_replies`;
-      await sql`DELETE FROM os_nominations`;
-      await sql`DELETE FROM os_employees`;
-      if (list.length) await upsertEmployeeBatch(sql, list);
+      await sql`DELETE FROM os_replies WHERE company_id = ${companyId}`;
+      await sql`DELETE FROM os_nominations WHERE company_id = ${companyId}`;
+      if (companyId === DEFAULT_COMPANY_ID && list.length) {
+        await sql`DELETE FROM os_employees WHERE company_id = ${companyId}`;
+        await upsertEmployeeBatch(sql, list, companyId);
+      }
       await sql`
-        UPDATE os_settings
+        UPDATE os_companies
         SET allow_self_nomination = FALSE,
             show_leaderboard = TRUE,
-            company_logo = '',
-            seeded = TRUE,
+            logo = '',
             updated_at = NOW()
-        WHERE id = 1
+        WHERE id = ${companyId}
       `;
+      if (companyId === DEFAULT_COMPANY_ID) {
+        await sql`
+          UPDATE os_settings
+          SET allow_self_nomination = FALSE,
+              show_leaderboard = TRUE,
+              company_logo = '',
+              seeded = TRUE,
+              updated_at = NOW()
+          WHERE id = 1
+        `;
+      }
       return json({ ok: true });
     }
 
     if (action === 'upsertEmployees') {
       if (!assertAdmin(body.actorEmail)) return json({ ok: false, error: 'Admin access required.' }, 403);
+      const companyId = norm(body.companyId) || DEFAULT_COMPANY_ID;
+      const [comp] = await sql`SELECT id FROM os_companies WHERE id = ${companyId} LIMIT 1`;
+      if (!comp) return json({ ok: false, error: 'Company not found.' }, 404);
       const incoming = Array.isArray(body.employees) ? body.employees : [];
-      if (body.replace) await sql`DELETE FROM os_employees`;
-      const result = await upsertEmployeeBatch(sql, incoming);
+      if (body.replace) await sql`DELETE FROM os_employees WHERE company_id = ${companyId}`;
+      const result = await upsertEmployeeBatch(sql, incoming, companyId);
       return json({ ok: true, ...result });
     }
 
     if (action === 'deleteEmployee') {
       if (!assertAdmin(body.actorEmail)) return json({ ok: false, error: 'Admin access required.' }, 403);
       const email = norm(body.email);
+      const companyId = norm(body.companyId) || DEFAULT_COMPANY_ID;
       if (!email) return json({ ok: false, error: 'Email required.' }, 400);
-      await sql`DELETE FROM os_employees WHERE email = ${email}`;
+      await sql`DELETE FROM os_employees WHERE email = ${email} AND company_id = ${companyId}`;
       return json({ ok: true });
     }
 
@@ -356,14 +641,20 @@ export async function POST(request) {
         const toEmail = norm(n.toEmail);
         const category = VALID_CATEGORIES.has(n.category) ? n.category : 'floor';
         if (!fromEmail || !toEmail) continue;
-        const isSecret = !!n.isSecret || category === 'secret';
+        // Derive company_id from sender and ensure recipient belongs to the same company
+        const [senderRow] = await sql`SELECT company_id FROM os_employees WHERE email = ${fromEmail} LIMIT 1`;
+        const [recipRow] = await sql`SELECT company_id FROM os_employees WHERE email = ${toEmail} LIMIT 1`;
+        if (!senderRow || !recipRow || senderRow.company_id !== recipRow.company_id) continue;
+        const companyId = senderRow.company_id || DEFAULT_COMPANY_ID;
+
+        const isSecret = !!n.isSecret || category === 'gift' || category === 'secret';
         const id = n.id ? String(n.id) : uid();
         const batchId = n.batchId ? String(n.batchId) : id;
         const message = isSecret ? '' : String(n.message || '').slice(0, 500);
         const encMsg = isSecret && n.encryptedMessage ? JSON.stringify(n.encryptedMessage) : null;
         const inserted = await sql`
-          INSERT INTO os_nominations (id, from_email, to_email, category, is_secret, message, encrypted_message, batch_id, read)
-          SELECT ${id}, ${fromEmail}, ${toEmail}, ${category}, ${isSecret}, ${message}, ${encMsg}::jsonb, ${batchId}, FALSE
+          INSERT INTO os_nominations (id, from_email, to_email, category, is_secret, message, encrypted_message, batch_id, company_id, read)
+          SELECT ${id}, ${fromEmail}, ${toEmail}, ${category}, ${isSecret}, ${message}, ${encMsg}::jsonb, ${batchId}, ${companyId}, FALSE
           WHERE NOT EXISTS (
             SELECT 1 FROM os_nominations
             WHERE from_email = ${fromEmail} AND to_email = ${toEmail} AND category = ${category}
@@ -375,6 +666,7 @@ export async function POST(request) {
             id: inserted[0].id,
             fromEmail,
             toEmail,
+            companyId,
             category,
             isSecret,
             message,
@@ -409,18 +701,17 @@ export async function POST(request) {
       if (!nominationId || !fromEmail || !message) {
         return json({ ok: false, error: 'Invalid reply payload.' }, 400);
       }
-      // Look up authoritative recipient (original nominator) on the server so
-      // Secret Santa senders remain hidden from the replying browser.
       const nomRows = await sql`
-        SELECT id, from_email, to_email FROM os_nominations WHERE id = ${nominationId} LIMIT 1
+        SELECT id, from_email, to_email, company_id FROM os_nominations WHERE id = ${nominationId} LIMIT 1
       `;
       if (!nomRows.length) return json({ ok: false, error: 'Nomination not found.' }, 404);
       const nom = nomRows[0];
       const toEmail = norm(nom.from_email);
+      const companyId = nom.company_id || DEFAULT_COMPANY_ID;
       const id = r.id ? String(r.id) : uid();
       const inserted = await sql`
-        INSERT INTO os_replies (id, nomination_id, from_email, to_email, emoji, message, read)
-        VALUES (${id}, ${nominationId}, ${fromEmail}, ${toEmail}, ${emoji}, ${message}, FALSE)
+        INSERT INTO os_replies (id, nomination_id, from_email, to_email, emoji, message, company_id, read)
+        VALUES (${id}, ${nominationId}, ${fromEmail}, ${toEmail}, ${emoji}, ${message}, ${companyId}, FALSE)
         RETURNING id, created_at
       `;
       await sql`UPDATE os_nominations SET read = TRUE WHERE id = ${nominationId} AND to_email = ${fromEmail}`;
@@ -431,6 +722,7 @@ export async function POST(request) {
           nominationId,
           fromEmail,
           toEmail: '[secret]',
+          companyId,
           emoji,
           message,
           read: false,
@@ -461,9 +753,11 @@ export async function POST(request) {
       for (const n of nominations) {
         const fromEmail = norm(n?.fromEmail);
         const toEmail = norm(n?.toEmail);
-        if (!fromEmail.includes('@') || !toEmail.includes('@')) continue;
+        if ((!fromEmail.includes('@') && !fromEmail.startsWith('mobile:')) || (!toEmail.includes('@') && !toEmail.startsWith('mobile:'))) continue;
+        const [senderRow] = await sql`SELECT company_id FROM os_employees WHERE email = ${fromEmail} LIMIT 1`;
+        const companyId = senderRow?.company_id || DEFAULT_COMPANY_ID;
         const category = VALID_CATEGORIES.has(n?.category) ? n.category : 'floor';
-        const isSecret = !!n?.isSecret || category === 'secret';
+        const isSecret = !!n?.isSecret || category === 'gift' || category === 'secret';
         const id = n?.id ? String(n.id) : uid();
         const batchId = n?.batchId ? String(n.batchId) : id;
         const message = isSecret ? '' : String(n?.message || '').slice(0, 500);
@@ -473,8 +767,8 @@ export async function POST(request) {
         const createdAt = Number.isNaN(parsedTime) ? new Date().toISOString() : new Date(parsedTime).toISOString();
 
         const inserted = await sql`
-          INSERT INTO os_nominations (id, from_email, to_email, category, is_secret, message, encrypted_message, batch_id, read, created_at)
-          SELECT ${id}, ${fromEmail}, ${toEmail}, ${category}, ${isSecret}, ${message}, ${encMsg}::jsonb, ${batchId}, ${read}, ${createdAt}::timestamptz
+          INSERT INTO os_nominations (id, from_email, to_email, category, is_secret, message, encrypted_message, batch_id, company_id, read, created_at)
+          SELECT ${id}, ${fromEmail}, ${toEmail}, ${category}, ${isSecret}, ${message}, ${encMsg}::jsonb, ${batchId}, ${companyId}, ${read}, ${createdAt}::timestamptz
           WHERE NOT EXISTS (
             SELECT 1 FROM os_nominations
             WHERE id = ${id} OR (from_email = ${fromEmail} AND to_email = ${toEmail} AND category = ${category})
@@ -489,20 +783,21 @@ export async function POST(request) {
         const fromEmail = norm(r?.fromEmail);
         const emoji = String(r?.emoji || '🙏').slice(0, 12);
         const message = String(r?.message || '').trim().slice(0, 300);
-        if (!nominationId || !fromEmail.includes('@') || !message) continue;
+        if (!nominationId || !fromEmail || !message) continue;
         const nomRows = await sql`
-          SELECT from_email FROM os_nominations WHERE id = ${nominationId} LIMIT 1
+          SELECT from_email, company_id FROM os_nominations WHERE id = ${nominationId} LIMIT 1
         `;
         if (!nomRows.length) continue;
         const toEmail = norm(nomRows[0].from_email);
+        const companyId = nomRows[0].company_id || DEFAULT_COMPANY_ID;
         const id = r?.id ? String(r.id) : uid();
         const read = !!r?.read;
         const parsedTime = r?.createdAt ? Date.parse(r.createdAt) : NaN;
         const createdAt = Number.isNaN(parsedTime) ? new Date().toISOString() : new Date(parsedTime).toISOString();
 
         const inserted = await sql`
-          INSERT INTO os_replies (id, nomination_id, from_email, to_email, emoji, message, read, created_at)
-          VALUES (${id}, ${nominationId}, ${fromEmail}, ${toEmail}, ${emoji}, ${message}, ${read}, ${createdAt}::timestamptz)
+          INSERT INTO os_replies (id, nomination_id, from_email, to_email, emoji, message, company_id, read, created_at)
+          VALUES (${id}, ${nominationId}, ${fromEmail}, ${toEmail}, ${emoji}, ${message}, ${companyId}, ${read}, ${createdAt}::timestamptz)
           ON CONFLICT (id) DO NOTHING
           RETURNING id
         `;
@@ -514,21 +809,35 @@ export async function POST(request) {
 
     if (action === 'updateSettings') {
       if (!assertAdmin(body.actorEmail)) return json({ ok: false, error: 'Admin access required.' }, 403);
+      const companyId = norm(body.companyId) || DEFAULT_COMPANY_ID;
       const patch = body.patch || {};
-      const [cur] = await sql`SELECT allow_self_nomination, show_leaderboard, company_logo FROM os_settings WHERE id = 1`;
-      const allowSelf = typeof patch.allowSelfNomination === 'boolean' ? patch.allowSelfNomination : !!cur?.allow_self_nomination;
-      const showLb = typeof patch.showLeaderboard === 'boolean' ? patch.showLeaderboard : cur?.show_leaderboard !== false;
-      const logo = typeof patch.companyLogo === 'string' ? patch.companyLogo : cur?.company_logo || '';
+      const [cur] = await sql`
+        SELECT allow_self_nomination, show_leaderboard, logo FROM os_companies WHERE id = ${companyId} LIMIT 1
+      `;
+      if (!cur) return json({ ok: false, error: 'Company not found.' }, 404);
+      const allowSelf = typeof patch.allowSelfNomination === 'boolean' ? patch.allowSelfNomination : !!cur.allow_self_nomination;
+      const showLb = typeof patch.showLeaderboard === 'boolean' ? patch.showLeaderboard : cur.show_leaderboard !== false;
+      const logo = typeof patch.companyLogo === 'string' ? patch.companyLogo : cur.logo || '';
       const [updated] = await sql`
-        UPDATE os_settings
+        UPDATE os_companies
         SET allow_self_nomination = ${allowSelf},
             show_leaderboard = ${showLb},
-            company_logo = ${logo},
+            logo = ${logo},
             updated_at = NOW()
-        WHERE id = 1
-        RETURNING allow_self_nomination, show_leaderboard, company_logo
+        WHERE id = ${companyId}
+        RETURNING id, name, logo, allow_self_nomination, show_leaderboard
       `;
-      return json({ ok: true, settings: mapSettings(updated) });
+      if (companyId === DEFAULT_COMPANY_ID) {
+        await sql`
+          UPDATE os_settings
+          SET allow_self_nomination = ${allowSelf},
+              show_leaderboard = ${showLb},
+              company_logo = ${logo},
+              updated_at = NOW()
+          WHERE id = 1
+        `;
+      }
+      return json({ ok: true, company: mapCompany(updated), settings: settingsFromCompany(mapCompany(updated)) });
     }
 
     return json({ ok: false, error: `Unknown action: ${action}` }, 400);

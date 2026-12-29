@@ -1,10 +1,11 @@
-/* Snowfall, fireworks and confetti rendered on two fixed canvases. */
+/* Cosmic starlight, New Year golden sparks, fireworks and Avengers confetti. */
 (function (global) {
   'use strict';
 
   const reduceMotion = global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PALETTE = ['#ff3b4f', '#ffd36b', '#ffffff', '#ff8fa0', '#f5c542', '#7ee0a1', '#9fd3ff'];
-  const CONFETTI = ['#c8102e', '#e8304a', '#ffffff', '#d4a843', '#f5d27a', '#2e8b57'];
+  const STAR_COLORS = ['#ffffff', '#ffd36b', '#38bdf8', '#ff6b81', '#a78bfa'];
+  const PALETTE = ['#f5b942', '#38bdf8', '#e11d48', '#2563eb', '#22c55e', '#ffffff', '#c084fc'];
+  const CONFETTI = ['#e11d48', '#f5b942', '#38bdf8', '#2563eb', '#22c55e', '#a855f7', '#ffffff'];
   const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 
@@ -19,14 +20,14 @@
     return ctx;
   }
 
-  /* ---------------- Snow ---------------- */
-  const snow = {
-    flakes: [],
+  /* ---------------- Cosmic Starlight & Golden New Year Sparks ---------------- */
+  const cosmos = {
+    sparks: [],
     start(canvas) {
       this.canvas = canvas;
       this.ctx = fit(canvas);
-      const count = reduceMotion ? 40 : Math.min(160, Math.round(innerWidth / 9));
-      this.flakes = Array.from({ length: count }, () => this.make(true));
+      const count = reduceMotion ? 36 : Math.min(130, Math.round(innerWidth / 11));
+      this.sparks = Array.from({ length: count }, () => this.make(true));
       addEventListener('resize', () => {
         this.ctx = fit(canvas);
       });
@@ -37,37 +38,39 @@
       requestAnimationFrame(loop);
     },
     make(anywhere) {
-      const r = rand(1, 3.6);
+      const r = rand(0.9, 2.8);
       return {
         x: rand(0, innerWidth),
-        y: anywhere ? rand(0, innerHeight) : rand(-30, -5),
+        y: anywhere ? rand(0, innerHeight) : innerHeight + rand(5, 30),
         r,
-        vy: r * rand(0.18, 0.32) + 0.15,
-        sway: rand(0.2, 0.8),
+        vy: -rand(0.18, 0.55),
+        sway: rand(0.15, 0.55),
         phase: rand(0, Math.PI * 2),
-        o: rand(0.45, 0.95),
+        color: pick(STAR_COLORS),
+        o: rand(0.35, 0.85),
       };
     },
     tick() {
       const { ctx } = this;
       ctx.clearRect(0, 0, innerWidth, innerHeight);
-      ctx.fillStyle = '#fff';
-      for (let i = 0; i < this.flakes.length; i++) {
-        const f = this.flakes[i];
-        f.phase += 0.012;
-        f.y += f.vy;
-        f.x += Math.sin(f.phase) * f.sway * 0.5;
-        if (f.y > innerHeight + 10 || f.x < -20 || f.x > innerWidth + 20) this.flakes[i] = this.make(false);
-        ctx.globalAlpha = f.o;
+      for (let i = 0; i < this.sparks.length; i++) {
+        const s = this.sparks[i];
+        s.phase += 0.025;
+        s.y += s.vy;
+        s.x += Math.sin(s.phase) * s.sway * 0.4;
+        if (s.y < -16 || s.x < -20 || s.x > innerWidth + 20) this.sparks[i] = this.make(false);
+        const twinkle = 0.65 + Math.sin(s.phase * 1.8) * 0.35;
+        ctx.globalAlpha = s.o * twinkle;
+        ctx.fillStyle = s.color;
         ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
     },
   };
 
-  /* ---------------- Fireworks + confetti ---------------- */
+  /* ---------------- Fireworks + Confetti ---------------- */
   const fx = {
     rockets: [],
     sparks: [],
@@ -99,12 +102,12 @@
 
     launch(n = 1) {
       for (let i = 0; i < n; i++) {
-        const x = rand(innerWidth * 0.12, innerWidth * 0.88);
+        const x = rand(innerWidth * 0.1, innerWidth * 0.9);
         this.rockets.push({
           x,
           y: innerHeight + 10,
           vx: rand(-0.8, 0.8),
-          vy: rand(-11, -8) * Math.min(1.15, innerHeight / 800 + 0.35),
+          vy: rand(-11.5, -8) * Math.min(1.15, innerHeight / 800 + 0.35),
           color: pick(PALETTE),
           trail: [],
         });
@@ -113,12 +116,12 @@
     },
 
     burst(x, y, color) {
-      const count = reduceMotion ? 30 : (rand(55, 90) | 0);
+      const count = reduceMotion ? 30 : (rand(60, 95) | 0);
       const base = color || pick(PALETTE);
-      const ring = Math.random() < 0.3;
+      const ring = Math.random() < 0.35;
       for (let i = 0; i < count; i++) {
         const a = (Math.PI * 2 * i) / count + rand(-0.05, 0.05);
-        const s = ring ? 4.2 : rand(1, 5.5);
+        const s = ring ? 4.4 : rand(1.1, 5.8);
         this.sparks.push({
           x,
           y,
@@ -127,7 +130,7 @@
           life: 0,
           max: rand(55, 95),
           color: Math.random() < 0.2 ? '#ffffff' : base,
-          r: rand(1.2, 2.4),
+          r: rand(1.2, 2.5),
         });
       }
       this.loop();
@@ -157,13 +160,13 @@
       this.loop();
     },
 
-    startShow({ duration = Infinity, rate = 650 } = {}) {
+    startShow({ duration = Infinity, rate = 600 } = {}) {
       this.stopShow();
       this.showEnd = duration === Infinity ? Infinity : performance.now() + duration;
       this.launch(2);
       this.showTimer = setInterval(() => {
         if (performance.now() > this.showEnd) return this.stopShow();
-        this.launch(Math.random() < 0.35 ? 2 : 1);
+        this.launch(Math.random() < 0.4 ? 2 : 1);
       }, reduceMotion ? rate * 2.5 : rate);
       this.loop();
     },
@@ -181,13 +184,13 @@
       for (let i = this.rockets.length - 1; i >= 0; i--) {
         const r = this.rockets[i];
         r.trail.push([r.x, r.y]);
-        if (r.trail.length > 8) r.trail.shift();
+        if (r.trail.length > 9) r.trail.shift();
         r.x += r.vx;
         r.y += r.vy;
         r.vy += 0.15;
         ctx.strokeStyle = r.color;
-        ctx.lineWidth = 2;
-        ctx.globalAlpha = 0.8;
+        ctx.lineWidth = 2.2;
+        ctx.globalAlpha = 0.85;
         ctx.beginPath();
         ctx.moveTo(r.trail[0][0], r.trail[0][1]);
         for (const [tx, ty] of r.trail) ctx.lineTo(tx, ty);
@@ -251,7 +254,7 @@
 
   global.Effects = {
     init({ snowCanvas, fxCanvas }) {
-      snow.start(snowCanvas);
+      cosmos.start(snowCanvas);
       fx.init(fxCanvas);
     },
     startShow: (o) => fx.startShow(o),
@@ -260,10 +263,10 @@
     burst: (x, y, c) => fx.burst(x, y, c),
     confetti: (n, x, y) => fx.burstConfetti(n, x, y),
     celebrate() {
-      fx.burstConfetti(120, innerWidth * 0.3, innerHeight * 0.75);
-      fx.burstConfetti(120, innerWidth * 0.7, innerHeight * 0.75);
-      fx.launch(3);
-      setTimeout(() => fx.launch(3), 500);
+      fx.burstConfetti(130, innerWidth * 0.28, innerHeight * 0.72);
+      fx.burstConfetti(130, innerWidth * 0.72, innerHeight * 0.72);
+      fx.launch(4);
+      setTimeout(() => fx.launch(3), 480);
     },
   };
 })(window);

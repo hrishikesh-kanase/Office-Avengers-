@@ -1,24 +1,18 @@
 /* =========================================================================
- * Office Santa — Data layer
+ * Office Santa — Multi-company Data layer
  * -------------------------------------------------------------------------
  * Uses the Vercel Serverless API (`/api/store`, backed by Neon Postgres)
- * whenever available so all employees and Admin share live data across
- * devices. Automatically falls back to localStorage when opened offline
- * or via a static-only server (e.g. file://).
- *
- * Data model
- *   Employee   { empId, name, email, team, floor, role, manager, doj }
- *   Nomination { id, fromEmail, toEmail, category: 'team'|'floor'|'guardian'|'secret',
- *                message, isSecret, encryptedMessage, batchId, createdAt, read }
- *   Reply      { id, nominationId, fromEmail, toEmail, emoji, message,
- *                createdAt, read }
- *   Settings   { allowSelfNomination, showLeaderboard, companyLogo }
+ * whenever available so all companies, employees, nominations, replies, and
+ * logos sync live across devices with strict tenant isolation. Automatically
+ * falls back to localStorage when opened offline or via a static-only server.
  * ========================================================================= */
 (function (global) {
   'use strict';
 
+  const DEFAULT_COMPANY_ID = 'quickinsure';
   const PREFIX = 'officeSanta.v2.';
   const KEYS = {
+    companies: PREFIX + 'companies',
     employees: PREFIX + 'employees',
     nominations: PREFIX + 'nominations',
     replies: PREFIX + 'replies',
@@ -35,9 +29,16 @@
       ? crypto.randomUUID()
       : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   const norm = (e) => String(e || '').trim().toLowerCase();
+  const normPhone = (v) => String(v || '').replace(/\D/g, '');
   const clean = (v) => String(v || '').replace(/\s+/g, ' ').trim();
+  const slugify = (v) =>
+    String(v || '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 40) || 'company';
 
-  /* ---------- LocalStorage Adapter (offline fallback) --------------------- */
   class LocalStorageAdapter {
     async get(key, fallback) {
       try {
@@ -62,10 +63,12 @@
     clear: () => sessionStorage.removeItem(KEYS.session),
   };
 
-  /* ---------- API helpers ------------------------------------------------- */
-  async function apiGet(viewerEmail) {
-    const q = viewerEmail ? `?viewer=${encodeURIComponent(norm(viewerEmail))}` : '';
-    const res = await fetch(API_URL + q, { cache: 'no-store' });
+  async function apiGet(viewerEmail, companyId) {
+    const params = new URLSearchParams();
+    if (viewerEmail) params.set('viewer', norm(viewerEmail));
+    if (companyId) params.set('companyId', norm(companyId));
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const res = await fetch(API_URL + qs, { cache: 'no-store' });
     if (!res.ok) throw new Error(`API GET failed (${res.status})`);
     const data = await res.json();
     if (!data || !data.ok) throw new Error(data?.error || 'API GET failed');
@@ -83,30 +86,56 @@
     return data;
   }
 
-  /* ---------- Store ------------------------------------------------------- */
   function createStore(adapter) {
     const list = (key) => adapter.get(key, []);
     let mode = 'local'; // 'api' | 'local'
     let cached = null;
     let lastSync = { nominations: 0, replies: 0 };
 
-    async function localLoadAll() {
-      const [employees, nominations, replies, settings] = await Promise.all([
+    async function localCompanies() {
+      const rows = await list(KEYS.companies);
+      if (rows.length) return rows;
+      const oldSettings = await adapter.get(KEYS.settings, {});
+      return [
+        {
+          id: DEFAULT_COMPANY_ID,
+          name: 'Quickinsure',
+          logo: oldSettings.companyLogo || '',
+          allowSelfNomination: !!oldSettings.allowSelfNomination,
+          showLeaderboard: oldSettings.showLeaderboard !== false,
+        },
+      ];
+    }
+
+    async function localLoadAll(viewerEmail, companyId) {
+      const [companies, allEmps, allNoms, allReps] = await Promise.all([
+        localCompanies(),
         list(KEYS.employees),
         list(KEYS.nominations),
         list(KEYS.replies),
-        adapter.get(KEYS.settings, {}),
       ]);
+      const viewer = norm(viewerEmail);
+      const viewerEmp = allEmps.find((e) => norm(e.email) === viewer) || null;
+      const activeId = companyId || viewerEmp?.companyId || DEFAULT_COMPANY_ID;
+      const company = companies.find((c) => c.id === activeId) || companies[0];
       return {
-        employees,
-        nominations,
-        replies,
-        settings: { ...DEFAULT_SETTINGS, ...settings },
+        viewerEmployee: viewerEmp,
+        company,
+        companies,
+        employees: allEmps.filter((e) => (e.companyId || DEFAULT_COMPANY_ID) === company.id),
+        nominations: allNoms.filter((n) => (n.companyId || DEFAULT_COMPANY_ID) === company.id),
+        replies: allReps.filter((r) => (r.companyId || DEFAULT_COMPANY_ID) === company.id),
+        settings: {
+          allowSelfNomination: !!company.allowSelfNomination,
+          showLeaderboard: company.showLeaderboard !== false,
+          companyLogo: company.logo || '',
+        },
       };
     }
 
     return {
       PREFIX,
+      DEFAULT_COMPANY_ID,
       uid,
       get mode() {
         return mode;
@@ -161,66 +190,140 @@
         }
         mode = 'local';
         const seeded = await adapter.get(KEYS.seeded, false);
-        if (!seeded && seed) await this.resetAll(seed);
+        if (!seeded && seed) await this.resetAll(seed, DEFAULT_COMPANY_ID);
       },
 
-      async loadAll(viewerEmail) {
+      async login(identifier) {
         if (mode === 'api') {
-          if (cached && viewerEmail === undefined) {
+          const r = await apiPost({ action: 'login', identifier });
+          cached = null;
+          return { employee: r.employee, company: r.company };
+        }
+        const raw = String(identifier || '').trim();
+        const lower = norm(raw);
+        const digits = normPhone(raw);
+        const allEmps = await list(KEYS.employees);
+        const companies = await localCompanies();
+        const emp =
+          allEmps.find((e) => norm(e.email) === lower) ||
+          allEmps.find((e) => {
+            const p = normPhone(e.phone);
+            return digits.length >= 7 && p && (p === digits || (p.length >= 10 && digits.length >= 10 && p.slice(-10) === digits.slice(-10)));
+          });
+        if (!emp) throw new Error('⚡ Avengers HQ can’t find that User ID in the directory. Check with your Admin!');
+        const company = companies.find((c) => c.id === (emp.companyId || DEFAULT_COMPANY_ID)) || companies[0];
+        return { employee: emp, company };
+      },
+
+      async loadAll(viewerEmail, companyId) {
+        if (mode === 'api') {
+          if (cached && viewerEmail === undefined && !companyId) {
             const c = cached;
             cached = null;
             return c;
           }
           cached = null;
-          return apiGet(viewerEmail ?? session.get());
+          return apiGet(viewerEmail ?? session.get(), companyId);
         }
-        return localLoadAll();
+        return localLoadAll(viewerEmail ?? session.get(), companyId);
       },
 
-      async resetAll(seed) {
+      /* Companies */
+      async createCompany({ name, logo = '' }) {
+        if (mode === 'api') {
+          const r = await apiPost({ action: 'createCompany', actorEmail: session.get(), name, logo });
+          return r.company;
+        }
+        const companies = await localCompanies();
+        const base = slugify(name);
+        let id = base;
+        let i = 2;
+        while (companies.some((c) => c.id === id)) id = `${base}-${i++}`;
+        const company = { id, name: clean(name), logo, allowSelfNomination: false, showLeaderboard: true };
+        companies.push(company);
+        await adapter.set(KEYS.companies, companies);
+        return company;
+      },
+
+      async updateCompany(companyId, patch) {
+        if (mode === 'api') {
+          const r = await apiPost({ action: 'updateCompany', actorEmail: session.get(), companyId, ...patch });
+          return r.company;
+        }
+        const companies = await localCompanies();
+        const idx = companies.findIndex((c) => c.id === companyId);
+        if (idx === -1) throw new Error('Company not found.');
+        companies[idx] = { ...companies[idx], ...patch };
+        await adapter.set(KEYS.companies, companies);
+        return companies[idx];
+      },
+
+      async deleteCompany(companyId) {
+        if (mode === 'api') {
+          await apiPost({ action: 'deleteCompany', actorEmail: session.get(), companyId });
+          return;
+        }
+        const companies = (await localCompanies()).filter((c) => c.id !== companyId);
+        await adapter.set(KEYS.companies, companies);
+        await adapter.set(KEYS.employees, (await list(KEYS.employees)).filter((e) => (e.companyId || DEFAULT_COMPANY_ID) !== companyId));
+        await adapter.set(KEYS.nominations, (await list(KEYS.nominations)).filter((n) => (n.companyId || DEFAULT_COMPANY_ID) !== companyId));
+        await adapter.set(KEYS.replies, (await list(KEYS.replies)).filter((r) => (r.companyId || DEFAULT_COMPANY_ID) !== companyId));
+      },
+
+      async resetAll(seed, companyId = DEFAULT_COMPANY_ID) {
         if (mode === 'api') {
           await apiPost({
             action: 'resetAll',
             actorEmail: session.get(),
-            employees: seed.employees.map((e) => ({ ...e, email: norm(e.email) })),
+            companyId,
+            employees: companyId === DEFAULT_COMPANY_ID ? seed.employees.map((e) => ({ ...e, email: norm(e.email) })) : [],
           });
           cached = null;
           return;
         }
-        await adapter.set(KEYS.employees, seed.employees.map((e) => ({ ...e, email: norm(e.email) })));
+        await adapter.set(KEYS.employees, seed.employees.map((e) => ({ ...e, email: norm(e.email), companyId: DEFAULT_COMPANY_ID })));
         await adapter.set(KEYS.nominations, seed.buildNominations(uid));
         await adapter.set(KEYS.replies, seed.buildReplies ? seed.buildReplies(uid) : []);
         await adapter.set(KEYS.settings, { ...DEFAULT_SETTINGS });
+        await adapter.set(KEYS.companies, [
+          { id: DEFAULT_COMPANY_ID, name: 'Quickinsure', logo: '', allowSelfNomination: false, showLeaderboard: true },
+        ]);
         await adapter.set(KEYS.seeded, true);
       },
 
       /* Employees */
-      async getEmployees() {
-        if (mode === 'api') return (await apiGet(session.get())).employees;
-        return list(KEYS.employees);
+      async getEmployees(companyId) {
+        if (mode === 'api') return (await apiGet(session.get(), companyId)).employees;
+        return (await localLoadAll(session.get(), companyId)).employees;
       },
 
-      async upsertEmployees(incoming, { replace = false } = {}) {
+      async upsertEmployees(incoming, { replace = false, companyId = DEFAULT_COMPANY_ID } = {}) {
         if (mode === 'api') {
           const r = await apiPost({
             action: 'upsertEmployees',
             actorEmail: session.get(),
+            companyId,
             employees: incoming,
             replace,
           });
           return { added: r.added, updated: r.updated, total: r.total };
         }
-        const current = replace ? [] : await list(KEYS.employees);
-        const map = new Map(current.map((e) => [norm(e.email), e]));
+        const allCurrent = await list(KEYS.employees);
+        const kept = replace ? allCurrent.filter((e) => (e.companyId || DEFAULT_COMPANY_ID) !== companyId) : allCurrent;
+        const map = new Map(kept.map((e) => [norm(e.email), e]));
         let added = 0;
         let updated = 0;
         for (const raw of incoming) {
-          const email = norm(raw.email);
+          const phoneDigits = normPhone(raw.phone);
+          let email = norm(raw.email);
+          if (!email && phoneDigits.length >= 7) email = `mobile:${phoneDigits}`;
           if (!email) continue;
           const emp = {
             empId: clean(raw.empId),
             name: clean(raw.name),
             email,
+            phone: clean(raw.phone),
+            companyId,
             team: clean(raw.team) || 'General',
             floor: clean(raw.floor) || 'Main Floor',
             role: clean(raw.role),
@@ -233,12 +336,12 @@
         }
         const all = [...map.values()];
         await adapter.set(KEYS.employees, all);
-        return { added, updated, total: all.length };
+        return { added, updated, total: all.filter((e) => (e.companyId || DEFAULT_COMPANY_ID) === companyId).length };
       },
 
-      async deleteEmployee(email) {
+      async deleteEmployee(email, companyId = DEFAULT_COMPANY_ID) {
         if (mode === 'api') {
-          await apiPost({ action: 'deleteEmployee', actorEmail: session.get(), email: norm(email) });
+          await apiPost({ action: 'deleteEmployee', actorEmail: session.get(), email: norm(email), companyId });
           return;
         }
         const all = await list(KEYS.employees);
@@ -246,9 +349,9 @@
       },
 
       /* Nominations */
-      async getNominations() {
-        if (mode === 'api') return (await apiGet(session.get())).nominations;
-        return list(KEYS.nominations);
+      async getNominations(companyId) {
+        if (mode === 'api') return (await apiGet(session.get(), companyId)).nominations;
+        return (await localLoadAll(session.get(), companyId)).nominations;
       },
 
       async addNominations(items) {
@@ -262,6 +365,7 @@
           id: uid(),
           createdAt: now,
           read: false,
+          companyId: DEFAULT_COMPANY_ID,
           ...n,
           fromEmail: norm(n.fromEmail),
           toEmail: norm(n.toEmail),
@@ -281,9 +385,9 @@
       },
 
       /* Thank-you-back replies */
-      async getReplies() {
-        if (mode === 'api') return (await apiGet(session.get())).replies;
-        return list(KEYS.replies);
+      async getReplies(companyId) {
+        if (mode === 'api') return (await apiGet(session.get(), companyId)).replies;
+        return (await localLoadAll(session.get(), companyId)).replies;
       },
 
       async addReply(reply) {
@@ -296,6 +400,7 @@
           id: uid(),
           createdAt: new Date().toISOString(),
           read: false,
+          companyId: DEFAULT_COMPANY_ID,
           ...reply,
           fromEmail: norm(reply.fromEmail),
           toEmail: norm(reply.toEmail),
@@ -316,18 +421,29 @@
       },
 
       /* Settings */
-      async getSettings() {
-        if (mode === 'api') return { ...DEFAULT_SETTINGS, ...(await apiGet(session.get())).settings };
-        return { ...DEFAULT_SETTINGS, ...(await adapter.get(KEYS.settings, {})) };
+      async getSettings(companyId) {
+        if (mode === 'api') return { ...DEFAULT_SETTINGS, ...(await apiGet(session.get(), companyId)).settings };
+        return (await localLoadAll(session.get(), companyId)).settings;
       },
-      async updateSettings(patch) {
+      async updateSettings(patch, companyId = DEFAULT_COMPANY_ID) {
         if (mode === 'api') {
-          const r = await apiPost({ action: 'updateSettings', actorEmail: session.get(), patch });
+          const r = await apiPost({ action: 'updateSettings', actorEmail: session.get(), companyId, patch });
           return { ...DEFAULT_SETTINGS, ...r.settings };
         }
-        const next = { ...(await this.getSettings()), ...patch };
-        await adapter.set(KEYS.settings, next);
-        return next;
+        const companies = await localCompanies();
+        const idx = companies.findIndex((c) => c.id === companyId);
+        if (idx >= 0) {
+          if (typeof patch.allowSelfNomination === 'boolean') companies[idx].allowSelfNomination = patch.allowSelfNomination;
+          if (typeof patch.showLeaderboard === 'boolean') companies[idx].showLeaderboard = patch.showLeaderboard;
+          if (typeof patch.companyLogo === 'string') companies[idx].logo = patch.companyLogo;
+          await adapter.set(KEYS.companies, companies);
+          return {
+            allowSelfNomination: !!companies[idx].allowSelfNomination,
+            showLeaderboard: companies[idx].showLeaderboard !== false,
+            companyLogo: companies[idx].logo || '',
+          };
+        }
+        return { ...DEFAULT_SETTINGS, ...patch };
       },
 
       /* Session */

@@ -1,1 +1,1 @@
-Optional: place holiday-ambient.mp3 here. Without it, the app synthesizes sleigh-bell music via Web Audio.
+Optional: place avengers-theme.mp3 here. Without it, the app synthesizes an epic Web Audio heroic brass & timpani fanfare automatically.
