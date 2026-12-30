@@ -9,6 +9,8 @@
     hulk: { key: 'hulk', label: 'Hulk', short: 'Hulk', icon: '💚', img: 'assets/heroes/hulk.jpg?v=2', desc: 'Your buddy for crucial fights' },
     spiderman: { key: 'spiderman', label: 'Spider-Man', short: 'Spidey', icon: '🕷️', img: 'assets/heroes/spiderman.jpg?v=2', desc: 'Your all-time Best Buddy' },
     strange: { key: 'strange', label: 'Doctor Strange', short: 'Strange', icon: '🌀', img: 'assets/heroes/strange.jpg?v=1', desc: 'Magical power to turn impossible into possible' },
+    blackwidow: { key: 'blackwidow', label: 'Black Widow', short: 'Widow', icon: '🕸️', img: 'assets/heroes/black-widow.jpg?v=2', desc: 'Completes tasks in adverse conditions & always ready for any worst situation' },
+    shuri: { key: 'shuri', label: 'Shuri', short: 'Shuri', icon: '🐆', img: 'assets/heroes/shuri.jpg?v=1', desc: 'Tech-savvy genius who suggests better ideas even to seniors' },
     gift: { key: 'gift', label: 'Secret Hero Gift', short: 'Secret Gift', icon: '🎁', desc: 'Anonymous · Scarlet Witch, Black Widow (boys) or Thor (girls)' },
   };
   const LEGACY_CATS = {
@@ -21,11 +23,95 @@
   const catInfo = (k) => CATEGORIES[k] || LEGACY_CATS[k] || { key: k, label: k, short: k, icon: '⚡', desc: '' };
 
   const SECRET_GIFTS = {
-    scarlet_witch: { key: 'scarlet_witch', label: 'Scarlet Witch', icon: '🔮', img: 'assets/heroes/scarlet-witch.jpg?v=2', audience: 'For Boys', audCls: 'boys', tagline: 'Reality-bending chaos magic!' },
-    black_widow: { key: 'black_widow', label: 'Black Widow', icon: '🕸️', img: 'assets/heroes/black-widow.jpg?v=2', audience: 'For Boys', audCls: 'boys', tagline: 'Stealth mode: zero clues!' },
-    thor: { key: 'thor', label: 'Thor', icon: '🔨', img: 'assets/heroes/thor.jpg?v=2', audience: 'For Girls', audCls: 'girls', tagline: 'Worthy of Mjölnir & thunder!' },
+    scarlet_witch: {
+      key: 'scarlet_witch',
+      label: 'Scarlet Witch',
+      icon: '🔮',
+      img: 'assets/heroes/scarlet-witch.jpg?v=2',
+      audience: 'For Boys',
+      audCls: 'boys',
+      tagline: 'Life too peaceful? Sending chaos magic!',
+      burstColors: ['#a855f7', '#e11d48'],
+      reasons: [
+        '😴 Life’s been too peaceful lately',
+        '🎬 Needs a blockbuster plot twist',
+        '💻 All work, zero drama in 2026',
+        '🔮 Time to rewrite reality in 2027',
+      ],
+      autoMsg: "Hey [Recipient Name]! A Secret Avenger noticed your life needs a little more chaos magic and excitement in 2027—so they officially gifted you Scarlet Witch! 🔮✨ Side effects include zero boring weekends, dramatic plot twists, and finally someone who can rewrite your schedule. Happy New Year 2027—good luck guessing who sent this! 😂",
+    },
+    black_widow: {
+      key: 'black_widow',
+      label: 'Black Widow',
+      icon: '🕸️',
+      img: 'assets/heroes/black-widow.jpg?v=2',
+      audience: 'For Boys',
+      audCls: 'boys',
+      tagline: 'Solo mission too long? Sending backup!',
+      burstColors: ['#38bdf8', '#f43f5e'],
+      reasons: [
+        '🕶️ Running solo missions way too long',
+        '🔥 Needs elite action & excitement',
+        '🎯 Too quiet — activating undercover fun',
+        '😎 Needs a cool partner-in-crime',
+      ],
+      autoMsg: "Mission Briefing, [Recipient Name]! A Secret Avenger saw you flying solo all year and decided 2027 needs serious action—you’ve been gifted Black Widow! 🕸️🔥 Classified sender, zero clues, 100% upgrade to your New Year excitement. Stay sharp, Agent! 😎🎆",
+    },
+    thor: {
+      key: 'thor',
+      label: 'Thor',
+      icon: '🔨',
+      img: 'assets/heroes/thor.jpg?v=2',
+      audience: 'For Girls',
+      audCls: 'girls',
+      tagline: 'Skip Prince Charming — sent a God!',
+      burstColors: ['#38bdf8', '#f5b942'],
+      reasons: [
+        '🔨 Sent a God instead of a Prince',
+        '⚡ Deserves thunderous 2027 excitement',
+        '👑 Too iconic for boring weekends',
+        '🌈 Needs a dramatic Bifrost entrance',
+      ],
+      autoMsg: "By the power of Asgard, [Recipient Name]! A Secret Avenger decided your 2027 deserves royal sparks, epic adventures, and a little thunder—so they officially gifted you Thor! 🔨⚡ Warning: may arrive via Bifrost with dramatic hair flips and loud entrances. Happy New Year 2027—try guessing who summoned him! 😂🎆",
+    },
   };
   const GIFT_KEYS = Object.keys(SECRET_GIFTS);
+  const SHIELD_TRACE_HTML = `<div class="shield-trace">🕵️ S.H.I.E.L.D. Sender Trace: <b>0% clues found</b> · Classified Level 10 — even Admin can’t see who sent this! 🔒</div>`;
+  const secretGiftMessageFor = (giftKey, recipientName) => {
+    const g = SECRET_GIFTS[giftKey] || SECRET_GIFTS.scarlet_witch;
+    return g.autoMsg.replace(/\[Recipient Name\]/g, recipientName || '[Recipient Name]');
+  };
+
+  const HERO_MESSAGES = {
+    ironman: "Hey [Recipient Name], [Sender Name] nominates you as our Iron Man! Just like Tony Stark steps up when things get tough, you've been our shield and support throughout the year, always ready to lend a hand and guide us through challenges. Thank you for being our strength. Wishing you a powerful and successful New Year!",
+    captain: "Hey [Recipient Name], [Sender Name] nominates you as our Captain America! Just like him, you are our steadfast guardian—always standing tall, protecting the team, and leading us through tough times. Thank you for your loyalty and courage. Wishing you a great New Year!",
+    hulk: "Hey [Recipient Name], [Sender Name] nominates you as our Hulk! When the pressure is on and things get critical, you are the unstoppable force that keeps us going. Thank you for your strength and support. Wishing you a powerful and victorious New Year!",
+    spiderman: "Hey [Recipient Name], [Sender Name] nominates you as our Spider-Man! Just like the friendly neighborhood hero, you are the best buddy we can always count on, ready to lend a hand, share a laugh, and brighten our days. Thank you for being our friend. Wishing you a fun and super New Year!",
+    strange: "Hey [Recipient Name], [Sender Name] nominates you as our Doctor Strange! Whenever challenges arise, you bring your unique magic to turn problems into solutions and guide us forward. Thank you for your wisdom and support. Wishing you a magical and extraordinary New Year!",
+    blackwidow: "Hey [Recipient Name], [Sender Name] nominates you as our Black Widow! With your sharp mind, unmatched skills, and calm strength, you always keep everything under control and guide us through any challenge. Thank you for being our stealthy protector. Wishing you a powerful and triumphant New Year!",
+    shuri: "Hey [Recipient Name], [Sender Name] nominates you as our Shuri! With your brilliant mind, cutting-edge tech skills, and game-changing ideas that inspire even the seniors, you keep our whole team ahead of the curve. Thank you for your innovation and brilliance. Wishing you a smart and unstoppable New Year!",
+  };
+  const heroMessageFor = (category, recipientName, senderName) => {
+    const tpl = HERO_MESSAGES[category];
+    if (!tpl) return '';
+    return tpl
+      .replace(/\[Recipient Name\]/g, recipientName || '[Recipient Name]')
+      .replace(/\[Sender Name\]/g, senderName || '[Sender Name]');
+  };
+  const nominationDisplay = (n) => {
+    if (n.isSecret) {
+      const info = secretInfo(n);
+      return {
+        primary: info?.text || nomMessage(n),
+        extra: info?.extra || '',
+        reason: info?.reason || '',
+      };
+    }
+    if (!HERO_MESSAGES[n.category]) return { primary: nomMessage(n), extra: '', reason: '' };
+    const heroMsg = heroMessageFor(n.category, empOrGhost(n.toEmail).name, empOrGhost(n.fromEmail).name);
+    const raw = String(n.message || '').trim();
+    return raw && raw !== heroMsg ? { primary: heroMsg, extra: raw, reason: '' } : { primary: heroMsg, extra: '', reason: '' };
+  };
 
   const QUICK_NOTES_BY_CAT = {
     ironman: [
@@ -53,6 +139,16 @@
       '14,000,605 possibilities and you always find the winning one! Happy 2027, Doctor Strange! ✨',
       'Whenever a task feels impossible, you somehow make magic happen — cheers to an unstoppable 2027! ⚡',
     ],
+    blackwidow: [
+      'Happy New Year 2027! No matter how tough the situation gets, you stay calm, prepared & deliver every time! 🕸️🎆',
+      'Always ready for the worst-case scenario and still crushing every deadline — Happy 2027, Black Widow! ⚡',
+      'Unstoppable under pressure and always two steps ahead — wishing you a fearless 2027! 🔥',
+    ],
+    shuri: [
+      'Happy New Year 2027! Brilliant mind, sharpest tech skills & always bringing game-changing ideas even for seniors! 🐆🎆',
+      'Wakanda-level innovation every day — thanks for keeping our team ahead with the latest tech! Happy 2027, Shuri! ✨',
+      'Smartest ideas in the room and always ready to upgrade how we work — cheers to an iconic 2027! ⚡',
+    ],
     gift: [
       'Happy New Year 2027! Catch this secret hero drop — guess who?! 😂🎁',
       'A little anonymous multiverse chaos to kick off your 2027! ⚡🔮',
@@ -63,8 +159,22 @@
   const EMOJIS = ['⚡', '🔥', '🎆', '❤️', '😂', '🥂'];
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const SHOWN_KEY = 'officeAvengers.v1.shown';
-  const ADMIN_EMAILS = new Set(['hrishikesh.k@quickinsure.co.in']);
-  const isAdmin = () => !!(state.me && ADMIN_EMAILS.has(norm(state.me.email)));
+  const SUPER_ADMIN_EMAILS = new Set(['hrishikesh.k@quickinsure.co.in']);
+  const isSuperAdmin = () => !!(state.me && (state.me.isSuperAdmin || SUPER_ADMIN_EMAILS.has(norm(state.me.email))));
+  const isAdmin = () => !!(state.me && (isSuperAdmin() || state.me.isAdmin || state.me.accessRole === 'admin'));
+  const nominationScope = () => {
+    const s = String(state.settings.nominationScope || state.company?.nominationScope || 'both').toLowerCase();
+    return s === 'team' || s === 'all' || s === 'both' ? s : 'both';
+  };
+  const roleBadge = (emp) => {
+    if (emp?.isSuperAdmin || SUPER_ADMIN_EMAILS.has(norm(emp?.email))) {
+      return '<span class="role-badge role-super">👑 Super Admin</span>';
+    }
+    if (emp?.isAdmin || emp?.accessRole === 'admin') {
+      return '<span class="role-badge role-admin">🛡️ Admin</span>';
+    }
+    return '<span class="role-badge role-teammate">👤 Teammate</span>';
+  };
 
   const state = {
     me: null,
@@ -83,11 +193,13 @@
     mode: 'single',
     category: 'ironman',
     giftHero: 'scarlet_witch',
+    giftReason: SECRET_GIFTS.scarlet_witch.reasons[0],
     teamOnly: false,
     selected: null,
     multi: new Map(),
     search: '',
     drawerTab: 'received',
+    mobileView: 'nominate',
     replyTarget: null,
     replyEmoji: EMOJIS[0],
     pendingImport: null,
@@ -178,7 +290,13 @@
         try {
           const obj = JSON.parse(plain);
           if (obj && obj.v === 2 && typeof obj.text === 'string') {
-            parsed = { v: 2, giftHero: SECRET_GIFTS[obj.giftHero] ? obj.giftHero : null, text: obj.text };
+            parsed = {
+              v: 2,
+              giftHero: SECRET_GIFTS[obj.giftHero] ? obj.giftHero : null,
+              reason: typeof obj.reason === 'string' ? obj.reason : '',
+              text: obj.text,
+              extra: typeof obj.extra === 'string' ? obj.extra : '',
+            };
           }
         } catch (_) {
           parsed = null;
@@ -354,7 +472,31 @@
   }
 
   /* ---------------------------------------------------------------- login */
+  function syncMobileNavActive() {
+    const nav = $('#mobile-nav');
+    if (!nav) return;
+    let active = state.mobileView || 'nominate';
+    if ($('#notif-drawer')?.classList.contains('open')) active = 'inbox';
+    else if ($('#admin-modal') && !$('#admin-modal').hidden) active = 'admin';
+    $$('[data-mnav]', nav).forEach((btn) => {
+      if (btn.dataset.mnav === active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+
+  function setMobileView(view, { scroll = true } = {}) {
+    const valid = view === 'stats' || view === 'sent' ? view : 'nominate';
+    state.mobileView = valid;
+    const dash = $('#dashboard');
+    if (dash) dash.dataset.mview = valid;
+    syncMobileNavActive();
+    if (scroll && window.innerWidth <= 768) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function showLogin() {
+    document.body.classList.remove('dash-open');
     $('#dashboard').hidden = true;
     $('#intro').hidden = true;
     $('#intro-sky').hidden = true;
@@ -410,8 +552,26 @@
     introTimers = [];
   }
 
+  function setActionBanner(text) {
+    const ab = $('#action-banner');
+    if (!ab) return;
+    ab.textContent = text || '';
+    ab.classList.toggle('show', !!text);
+  }
+
+  function pauseDemoVideo() {
+    const dv = $('#login-demo-video');
+    if (dv && !dv.paused) dv.pause();
+  }
+
   function playIntro() {
     clearIntroTimers();
+    pauseDemoVideo();
+    closeDrawer();
+    closeModals();
+    Effects.stopShow();
+    document.body.classList.remove('dash-open');
+    $('#dashboard').hidden = true;
     $('#login-screen').hidden = true;
     const compLabel = state.company?.name ? `${state.company.name} · ` : '';
     $('#intro-welcome').textContent = `Welcome, ${firstName(state.me.name)} from ${compLabel}${state.me.team}! 🎆`;
@@ -419,22 +579,69 @@
     const intro = $('#intro');
     intro.hidden = false;
     intro.classList.remove('play');
+    setActionBanner('');
     void intro.offsetWidth;
+
+    const selectors = {
+      im: '.hero-ironman',
+      cap: '.hero-captain',
+      hulk: '.hero-hulk',
+      spidey: '.hero-spiderman',
+      strange: '.hero-strange',
+      widow: '.hero-widow',
+      shuri: '.hero-shuri',
+    };
+    const pos = {};
+    for (const [key, sel] of Object.entries(selectors)) {
+      const el = $(`${sel} .hero-body`, intro) || $(sel, intro);
+      const r = el ? el.getBoundingClientRect() : null;
+      const x = r && r.width ? Math.round(r.left + r.width / 2) : Math.round(window.innerWidth / 2);
+      const y = r && r.height ? Math.round(r.top + r.height / 2) : Math.round(window.innerHeight * 0.4);
+      pos[key] = { x, y };
+      intro.style.setProperty(`--${key}-x`, `${x}px`);
+      intro.style.setProperty(`--${key}-y`, `${y}px`);
+    }
+
     intro.classList.add('play');
     Effects.startShow({ rate: 620 });
     introTimers = [
-      setTimeout(() => HolidayAudio.chime('hero'), 220),
-      setTimeout(() => HolidayAudio.chime('hero'), 870),
-      setTimeout(() => HolidayAudio.chime('hero'), 1520),
-      setTimeout(() => HolidayAudio.chime('hero'), 2170),
-      setTimeout(() => HolidayAudio.chime('hero'), 2820),
-      setTimeout(() => HolidayAudio.chime('assemble'), 3500),
+      setTimeout(() => { setActionBanner('🦾 IRON MAN · SUPERSONIC DROP!'); HolidayAudio.chime('hero'); }, 120),
+      setTimeout(() => { Effects.burst(pos.im.x, pos.im.y, '#38bdf8'); Effects.burst(pos.im.x, pos.im.y, '#f5b942'); }, 640),
+
+      setTimeout(() => { setActionBanner('🛡️ CAPTAIN AMERICA · SHIELD THROW!'); HolidayAudio.chime('hero'); }, 720),
+      setTimeout(() => {
+        const rx = window.innerWidth * 0.78;
+        const ry = Math.max(80, pos.cap.y - 36);
+        Effects.burst(rx, ry, '#f8fafc');
+        Effects.burst(rx, ry, '#ef4444');
+      }, 1210),
+
+      setTimeout(() => { setActionBanner('💚 HULK · SMASHES THROUGH!'); HolidayAudio.chime('hero'); }, 1480),
+      setTimeout(() => { Effects.burst(pos.hulk.x, pos.hulk.y, '#4ade80'); Effects.burst(pos.hulk.x, pos.hulk.y, '#e2e8f0'); }, 1540),
+
+      setTimeout(() => { setActionBanner('🕷️ SPIDER-MAN · THWIP! WEB SWING!'); HolidayAudio.chime('hero'); }, 2100),
+      setTimeout(() => { Effects.burst(pos.spidey.x, 36, '#f8fafc'); }, 2220),
+      setTimeout(() => { Effects.burst(pos.spidey.x, pos.spidey.y, '#e11d48'); Effects.burst(pos.spidey.x, pos.spidey.y, '#f8fafc'); }, 2800),
+
+      setTimeout(() => { setActionBanner('🌀 DOCTOR STRANGE · ELDRITCH PORTAL!'); HolidayAudio.chime('hero'); }, 2700),
+      setTimeout(() => { Effects.burst(pos.strange.x, pos.strange.y, '#fb923c'); }, 2960),
+      setTimeout(() => { Effects.burst(pos.strange.x, pos.strange.y, '#fde047'); }, 3280),
+
+      setTimeout(() => { setActionBanner("🕸️ BLACK WIDOW · WIDOW'S BITE!"); HolidayAudio.chime('hero'); }, 3420),
+      setTimeout(() => { Effects.burst(pos.widow.x, pos.widow.y, '#38bdf8'); Effects.burst(pos.widow.x, pos.widow.y, '#f43f5e'); }, 3780),
+
+      setTimeout(() => { setActionBanner('🐆 SHURI · WAKANDA TECH SURGE!'); HolidayAudio.chime('hero'); }, 3920),
+      setTimeout(() => { Effects.burst(pos.shuri.x, pos.shuri.y, '#a855f7'); Effects.burst(pos.shuri.x, pos.shuri.y, '#38bdf8'); }, 4240),
+
+      setTimeout(() => { setActionBanner('⚡ FULL AVENGERS MEETUP!'); HolidayAudio.chime('assemble'); Effects.celebrate(); }, 4550),
+      setTimeout(() => setActionBanner(''), 5250),
     ];
     $('#intro-skip').focus();
   }
 
   function finishIntro() {
     clearIntroTimers();
+    setActionBanner('');
     Effects.stopShow();
     $('#intro').hidden = true;
     $('#intro-sky').hidden = true;
@@ -443,8 +650,11 @@
 
   /* ------------------------------------------------------------ dashboard */
   function enterDashboard() {
+    pauseDemoVideo();
     $('#login-screen').hidden = true;
     $('#dashboard').hidden = false;
+    document.body.classList.add('dash-open');
+    setMobileView(state.mobileView || 'nominate', { scroll: false });
     renderAll();
     setTimeout(maybeShowSanta, 500);
   }
@@ -466,14 +676,24 @@
 
   function renderHeader() {
     const me = state.me;
-    $('#me-chip').innerHTML = `${avatar(me, 'sm')}<div><div class="me-name">${esc(me.name)}</div><div class="me-meta">${esc(me.team)} · ${esc(me.floor)}${isAdmin() ? ' · Admin' : ''}</div></div>`;
-    $('#admin-btn').hidden = !isAdmin();
+    const roleLabel = isSuperAdmin() ? ' · Super Admin' : isAdmin() ? ' · Admin' : '';
+    $('#me-chip').innerHTML = `${avatar(me, 'sm')}<div><div class="me-name">${esc(me.name)}</div><div class="me-meta">${esc(me.team)} · ${esc(me.floor)}${roleLabel}</div></div>`;
+    const adminBtn = $('#admin-btn');
+    adminBtn.hidden = !isAdmin();
+    adminBtn.textContent = isSuperAdmin() ? '👑 Super Admin' : '⚙️ Admin';
     const n = unreadCount();
     const badge = $('#bell-badge');
     badge.hidden = n === 0;
     badge.textContent = n > 99 ? '99+' : n;
     $('#bell-btn').classList.toggle('has-unread', n > 0);
     $('#bell-btn').setAttribute('aria-label', `Notifications (${n} unread)`);
+    const mBadge = $('#mnav-badge');
+    if (mBadge) {
+      mBadge.hidden = n === 0;
+      mBadge.textContent = n > 99 ? '99+' : n;
+    }
+    const mAdmin = $('#mnav-admin');
+    if (mAdmin) mAdmin.hidden = !isAdmin();
   }
 
   function renderBanner() {
@@ -521,13 +741,23 @@
   }
 
   /* ------------------------------------------------------------- composer */
+  function renderGiftReasons() {
+    const box = $('#gift-reasons');
+    if (!box) return;
+    const g = SECRET_GIFTS[state.giftHero] || SECRET_GIFTS.scarlet_witch;
+    if (!g.reasons.includes(state.giftReason)) state.giftReason = g.reasons[0];
+    box.innerHTML = g.reasons
+      .map((r) => `<button type="button" class="gift-reason-chip" role="radio" aria-checked="${state.giftReason === r}" data-reason="${esc(r)}">${esc(r)}</button>`)
+      .join('');
+  }
+
   function renderGiftPicker() {
     const grid = $('#gift-grid');
     if (!grid) return;
     grid.innerHTML = GIFT_KEYS.map((k) => {
       const g = SECRET_GIFTS[k];
       const media = g.img
-        ? `<img class="gift-thumb" src="${g.img}" alt="${esc(g.label)}" />`
+        ? `<img class="gift-thumb" src="${g.img}" alt="${esc(g.label)}" loading="lazy" decoding="async" />`
         : `<span class="g-icon">${g.icon}</span>`;
       return `<button type="button" class="gift-card" role="radio" aria-checked="${state.giftHero === k}" data-gift="${k}">
         ${media}
@@ -536,6 +766,7 @@
         <span class="g-tag">${esc(g.tagline)}</span>
       </button>`;
     }).join('');
+    renderGiftReasons();
   }
 
   function updateSecretNotice() {
@@ -557,7 +788,7 @@
     $('#category-grid').innerHTML = CAT_KEYS.map((k) => {
       const c = CATEGORIES[k];
       const media = c.img
-        ? `<img class="cat-thumb" src="${c.img}" alt="${esc(c.label)}" />`
+        ? `<img class="cat-thumb" src="${c.img}" alt="${esc(c.label)}" loading="lazy" decoding="async" />`
         : `<span class="cat-icon">${c.icon}</span>`;
       return `<button type="button" class="cat-tile" role="radio" aria-checked="${state.category === k}" data-cat="${k}">
         ${media}<span class="cat-label">${esc(c.label)}</span><span class="cat-desc">${esc(c.desc)}</span></button>`;
@@ -581,14 +812,16 @@
 
   function eligible() {
     const allowSelf = state.settings.allowSelfNomination;
+    const scope = nominationScope();
+    const onlyMyTeam = scope === 'team' || (scope === 'both' && state.teamOnly);
     let list = state.employees.filter((e) => allowSelf || !isMe(e.email));
-    if (state.teamOnly) list = list.filter((e) => e.team === state.me.team);
+    if (onlyMyTeam) list = list.filter((e) => norm(e.team) === norm(state.me.team));
     const q = state.search.trim().toLowerCase();
     if (q) list = list.filter((e) => [e.empId, e.name, e.email, e.team, e.manager, e.floor, e.role].join(' ').toLowerCase().includes(q));
     const myTeam = state.me.team;
     const myFloor = state.me.floor;
     return list.sort((a, b) => {
-      if (!state.teamOnly) {
+      if (!onlyMyTeam) {
         const ta = a.team === myTeam ? 0 : 1;
         const tb = b.team === myTeam ? 0 : 1;
         if (ta !== tb) return ta - tb;
@@ -601,15 +834,38 @@
   }
 
   function renderRecipients() {
+    const scope = nominationScope();
+    if (scope === 'team') {
+      // Clear any selection outside the user's team if scope just tightened
+      if (state.selected && norm(byEmail(state.selected)?.team) !== norm(state.me.team)) state.selected = null;
+      for (const em of [...state.multi.keys()]) {
+        if (norm(byEmail(em)?.team) !== norm(state.me.team)) state.multi.delete(em);
+      }
+    }
     const list = eligible();
     const multi = state.mode === 'multi';
     const teamBtn = $('#team-filter-btn');
+    const lockBadge = $('#scope-lock-badge');
     if (teamBtn) {
+      teamBtn.hidden = scope !== 'both';
       teamBtn.setAttribute('aria-pressed', String(state.teamOnly));
       teamBtn.textContent = state.teamOnly ? `👥 My Team (${state.me.team})` : '👥 My Team only';
     }
+    if (lockBadge) {
+      if (scope === 'team') {
+        lockBadge.hidden = false;
+        lockBadge.textContent = `🔒 Team-wise only (${state.me.team})`;
+      } else if (scope === 'all') {
+        lockBadge.hidden = false;
+        lockBadge.textContent = '🌐 Open to all teammates';
+      } else {
+        lockBadge.hidden = true;
+      }
+    }
     const g = SECRET_GIFTS[state.giftHero];
-    const hint = state.teamOnly
+    const hint = scope === 'team'
+      ? `${list.length} teammate${list.length === 1 ? '' : 's'} in ${state.me.team}`
+      : scope === 'both' && state.teamOnly
       ? `${list.length} teammate${list.length === 1 ? '' : 's'} in ${state.me.team}`
       : state.category === 'gift'
       ? `${list.length} employee${list.length === 1 ? '' : 's'} · pick who gets ${g ? g.label : 'your secret gift'} anonymously`
@@ -659,6 +915,46 @@
       .join('');
   }
 
+  function renderHeroPreview() {
+    const box = $('#hero-msg-preview');
+    const lbl = $('#note-label');
+    const ta = $('#thanks-message');
+    if (!box || !state.me) return;
+    let previewCat = state.category;
+    let recName = '';
+    if (state.mode === 'multi') {
+      const entries = [...state.multi.entries()];
+      const nonGift = entries.find(([, cat]) => HERO_MESSAGES[cat]);
+      if (entries.length && !nonGift) {
+        previewCat = 'gift';
+      } else if (nonGift) {
+        recName = empOrGhost(nonGift[0]).name;
+        previewCat = nonGift[1];
+      }
+    } else if (state.selected) {
+      recName = byEmail(state.selected)?.name || '';
+    }
+    const isGiftOnly = previewCat === 'gift' || !HERO_MESSAGES[previewCat];
+    if (isGiftOnly) {
+      const g = SECRET_GIFTS[state.giftHero] || SECRET_GIFTS.scarlet_witch;
+      const whoLabel = recName ? firstName(recName) : 'your target';
+      const giftMsg = secretGiftMessageFor(g.key, recName || '[Recipient Name]');
+      box.hidden = false;
+      box.innerHTML = `<div class="hero-msg-preview-head">🎁 Secret drop ${esc(whoLabel)} will unbox:</div>
+        ${state.giftReason ? `<div class="reason-pill">${esc(state.giftReason)}</div>` : ''}
+        <div>“${esc(giftMsg)}”</div>`;
+      if (lbl) lbl.textContent = 'Add an optional funny PS note (encrypted · recipient only)';
+      if (ta) ta.placeholder = 'Optional personal twist… (leave blank to send the hilarious secret message above!)';
+      return;
+    }
+    const whoLabel = recName ? firstName(recName) : 'the nominee';
+    const text = heroMessageFor(previewCat, recName || '[Recipient Name]', state.me.name);
+    box.hidden = false;
+    box.innerHTML = `<div class="hero-msg-preview-head">📨 Message ${esc(whoLabel)} will receive:</div><div>“${esc(text)}”</div>`;
+    if (lbl) lbl.textContent = 'Add an optional personal note (or send the hero message as-is)';
+    if (ta) ta.placeholder = 'Optional extra note… (leave blank to send the official hero message above)';
+  }
+
   function updateSubmitLabel() {
     const btn = $('#submit-btn');
     const g = SECRET_GIFTS[state.giftHero];
@@ -682,6 +978,7 @@
       }
     }
     updateSecretNotice();
+    renderHeroPreview();
   }
 
   function resetComposer() {
@@ -702,7 +999,8 @@
           : []
         : [...state.multi.entries()].map(([email, category]) => ({ email, category }));
     if (!targets.length) return toast('Pick at least one teammate first ⚡', 'error');
-    if (msg.length < 3) {
+    const needsManualMsg = targets.some((t) => t.category !== 'gift' && !HERO_MESSAGES[t.category]);
+    if (needsManualMsg && msg.length < 3) {
       $('#thanks-message').focus();
       return toast('Write a short Happy New Year message ✍️', 'error');
     }
@@ -729,7 +1027,15 @@
       for (const t of fresh) {
         const id = DataStore.uid();
         if (t.category === 'gift') {
-          const payload = JSON.stringify({ v: 2, giftHero: chosenGift.key, text: msg });
+          const toEmp = empOrGhost(t.email);
+          const autoGiftMsg = secretGiftMessageFor(chosenGift.key, toEmp.name);
+          const payload = JSON.stringify({
+            v: 2,
+            giftHero: chosenGift.key,
+            reason: state.giftReason || chosenGift.reasons[0] || '',
+            text: autoGiftMsg,
+            extra: msg,
+          });
           const encryptedMessage = await encryptSecret(payload, t.email, id);
           records.push({
             id,
@@ -742,13 +1048,15 @@
             batchId,
           });
         } else {
+          const toEmp = empOrGhost(t.email);
+          const autoHeroMsg = heroMessageFor(t.category, toEmp.name, state.me.name);
           records.push({
             id,
             fromEmail: state.me.email,
             toEmail: t.email,
             category: t.category,
             isSecret: false,
-            message: msg,
+            message: msg || autoHeroMsg,
             batchId,
           });
         }
@@ -832,7 +1140,7 @@
       const c = catInfo(n.category);
       const g = n.isSecret ? SECRET_GIFTS[secretInfo(n)?.giftHero] : null;
       const who = n.isSecret ? (g ? `${g.icon} Secret ${g.label}` : '🤫 Secret Avenger') : empOrGhost(n.fromEmail).name;
-      const msg = nomMessage(n);
+      const msg = nominationDisplay(n).primary;
       return `<button type="button" class="stats-preview-item" data-open-drawer>
         <div class="stats-preview-head"><span>${esc(who)}</span><span>${timeAgo(n.createdAt)}</span></div>
         <div class="stats-preview-msg">${c.icon} ${esc(c.label)} · ${esc(msg)}</div>
@@ -840,6 +1148,7 @@
     }).join('');
     $('#stats-card').innerHTML = `
       <h3>⚡ Your Avenger Stats</h3>
+      <p class="small muted" style="margin:-8px 0 10px">${esc(state.me.name)} · ${esc(state.me.team)}${isSuperAdmin() ? ' · Super Admin' : isAdmin() ? ' · Admin' : ''}</p>
       <div class="stat-row">
         <div class="stat"><div class="num">${rec.length}</div><div class="lbl">Times crowned hero</div></div>
         <div class="stat"><div class="num">${sent.length}</div><div class="lbl">Nominations sent</div></div>
@@ -872,7 +1181,7 @@
             <div class="s-msg">${
               n.isSecret
                 ? `🔒 Secret Hero Gift — hero &amp; message hidden (only ${esc(firstName(to.name))} can see it)`
-                : esc(n.message)
+                : esc(n.message || heroMessageFor(n.category, to.name, state.me.name))
             }</div>
             ${rep ? `<div class="reply-pill">${esc(rep.emoji)} ${n.isSecret ? `${esc(firstName(to.name))} thanked their Secret Avenger back!` : `${esc(firstName(to.name))} thanked you back!`}</div>` : ''}
           </div></div>`;
@@ -917,53 +1226,96 @@
     const total = receivedNoms().length;
     const iconEl = $('#modal-hero-icon');
     const c = catInfo(latest.category);
-    if (latest.isSecret) {
+    const replyBtn = $('#santa-reply-btn');
+    const viewAllBtn = $('#santa-view-all');
+    const already = myReplyFor(latest.id);
+    replyBtn.dataset.nom = latest.id;
+
+    function revealSecretModal() {
       const g = SECRET_GIFTS[secretInfo(latest)?.giftHero];
+      const disp = nominationDisplay(latest);
       if (iconEl) {
+        iconEl.hidden = false;
         iconEl.innerHTML = g?.img
-          ? `<img class="modal-hero-img" src="${g.img}" alt="${esc(g.label)}" />`
-          : g ? g.icon : '🎁';
+          ? `<img class="modal-hero-img unbox-reveal" src="${g.img}" alt="${esc(g.label)}" />`
+          : `<span class="unbox-reveal">${g ? g.icon : '🎁'}</span>`;
       }
       $('#santa-modal-title').innerHTML = g
-        ? `🤫 SECRET HERO DROP!<br/>Someone gifted you <span class="who">${esc(g.label)}</span> ${g.icon}!`
-        : `🤫 SECRET HERO DROP!<br/>You have a <span class="who">Secret Avenger</span>!`;
+        ? `🎉 SURPRISE!<br/>Someone secretly gifted you <span class="who">${esc(g.label)}</span> ${g.icon}!`
+        : `🎉 SURPRISE!<br/>You have a <span class="who">Secret Avenger</span>!`;
       $('#santa-modal-body').innerHTML = `
-        <p class="santa-sub">🔒 Private &amp; anonymous · only you can see this · ${catPill(latest.category)} · ${timeAgo(latest.createdAt)}</p>
-        <blockquote class="santa-quote">“${esc(nomMessage(latest))}”</blockquote>
-        ${
-          total > 1
-            ? `<p class="santa-count">🎆 You’ve been crowned Office Avenger <b>${total}</b> times${
-                freshList.length > 1 ? ` — <b>${freshList.length}</b> new since your last visit!` : '!'
-              }</p>`
-            : ''
-        }`;
-    } else {
-      if (iconEl) {
-        iconEl.innerHTML = c.img
-          ? `<img class="modal-hero-img" src="${c.img}" alt="${esc(c.label)}" />`
-          : c.icon;
-      }
-      $('#santa-modal-title').innerHTML = `⚡ AVENGERS ALERT!<br/>${esc(sender.name)} crowned you their <span class="who">${esc(c.label)}</span> for 2027!`;
-      $('#santa-modal-body').innerHTML = `
-        <p class="santa-sub">${esc(sender.team)} · ${catPill(latest.category)} · ${timeAgo(latest.createdAt)}</p>
-        <blockquote class="santa-quote">“${esc(latest.message)}”</blockquote>
-        ${
-          total > 1
-            ? `<p class="santa-count">🎆 You’ve been crowned Office Avenger <b>${total}</b> times${
-                freshList.length > 1 ? ` — <b>${freshList.length}</b> new since your last visit!` : '!'
-              }</p>`
-            : ''
-        }`;
+        <div class="unbox-reveal">
+          <p class="santa-sub">🔒 Private &amp; anonymous · only you can see this · ${catPill(latest.category)} · ${timeAgo(latest.createdAt)}</p>
+          ${disp.reason ? `<div class="reason-pill">${esc(disp.reason)}</div>` : ''}
+          <blockquote class="santa-quote">“${esc(disp.primary)}”</blockquote>
+          ${disp.extra ? `<p class="santa-extra">💬 Secret PS note: “${esc(disp.extra)}”</p>` : ''}
+          ${SHIELD_TRACE_HTML}
+          ${
+            total > 1
+              ? `<p class="santa-count">🎆 You’ve been crowned Office Avenger <b>${total}</b> times${
+                  freshList.length > 1 ? ` — <b>${freshList.length}</b> new since your last visit!` : '!'
+                }</p>`
+              : ''
+          }
+        </div>`;
+      replyBtn.hidden = false;
+      viewAllBtn.hidden = false;
+      replyBtn.disabled = !!already;
+      replyBtn.textContent = already ? '✓ Thanked back' : '⚡ Say Thank You Back to Your Secret Avenger';
+      const [c1, c2] = g?.burstColors || ['#a855f7', '#f5b942'];
+      Effects.burst(window.innerWidth * 0.5, window.innerHeight * 0.4, c1);
+      Effects.burst(window.innerWidth * 0.5, window.innerHeight * 0.4, c2);
+      Effects.startShow({ duration: 4500, rate: 450 });
+      Effects.confetti(160);
+      HolidayAudio.chime('assemble');
     }
-    const replyBtn = $('#santa-reply-btn');
-    const already = myReplyFor(latest.id);
+
+    if (latest.isSecret) {
+      if (iconEl) {
+        iconEl.hidden = true;
+        iconEl.innerHTML = '';
+      }
+      $('#santa-modal-title').innerHTML = `🤫 MYSTERY HERO DROP!<br/>A <span class="who">Secret Avenger</span> sent you a gift!`;
+      $('#santa-modal-body').innerHTML = `
+        <div class="mystery-box-stage">
+          <button type="button" class="mystery-box-btn" id="mystery-box-tap" aria-label="Tap to unbox your Secret Hero Gift">🎁</button>
+          <p class="santa-sub" style="margin:0">Someone picked a funny Avenger just for your 2027… ready to find out who?</p>
+          <button type="button" class="btn btn-gold btn-lg unbox-cta" id="unbox-secret-btn">✨ Tap to Unbox Your Secret Hero!</button>
+        </div>`;
+      replyBtn.hidden = true;
+      viewAllBtn.hidden = true;
+      openModal('#santa-modal');
+      $('#mystery-box-tap')?.addEventListener('click', revealSecretModal, { once: true });
+      $('#unbox-secret-btn')?.addEventListener('click', revealSecretModal, { once: true });
+      HolidayAudio.chime('notify');
+      return;
+    }
+
+    if (iconEl) {
+      iconEl.hidden = false;
+      iconEl.innerHTML = c.img
+        ? `<img class="modal-hero-img" src="${c.img}" alt="${esc(c.label)}" />`
+        : c.icon;
+    }
+    const disp = nominationDisplay(latest);
+    $('#santa-modal-title').innerHTML = `⚡ AVENGERS ALERT!<br/>${esc(sender.name)} crowned you their <span class="who">${esc(c.label)}</span> for 2027!`;
+    $('#santa-modal-body').innerHTML = `
+      <p class="santa-sub">${esc(sender.team)} · ${catPill(latest.category)} · ${timeAgo(latest.createdAt)}</p>
+      <blockquote class="santa-quote">“${esc(disp.primary)}”</blockquote>
+      ${disp.extra ? `<p class="santa-extra">💬 Personal note from ${esc(firstName(sender.name))}: “${esc(disp.extra)}”</p>` : ''}
+      ${
+        total > 1
+          ? `<p class="santa-count">🎆 You’ve been crowned Office Avenger <b>${total}</b> times${
+              freshList.length > 1 ? ` — <b>${freshList.length}</b> new since your last visit!` : '!'
+            }</p>`
+          : ''
+      }`;
+    replyBtn.hidden = false;
+    viewAllBtn.hidden = false;
     replyBtn.disabled = !!already;
     replyBtn.textContent = already
       ? '✓ Thanked back'
-      : latest.isSecret
-      ? '⚡ Say Thank You Back to Your Secret Avenger'
       : `⚡ Say Thank You Back to ${firstName(sender.name)}`;
-    replyBtn.dataset.nom = latest.id;
     openModal('#santa-modal');
     Effects.startShow({ duration: 4500, rate: 450 });
     Effects.confetti(140);
@@ -1030,6 +1382,7 @@
     const d = $('#notif-drawer');
     d.classList.add('open');
     d.setAttribute('aria-hidden', 'false');
+    syncMobileNavActive();
     Effects.startShow({ duration: 5000, rate: 500 });
     HolidayAudio.chime('notify');
     // mark everything visible as read
@@ -1053,6 +1406,7 @@
     $('#drawer-backdrop').hidden = true;
     Effects.stopShow();
     renderDrawerMarksRead();
+    syncMobileNavActive();
   }
   function renderDrawerMarksRead() {
     $$('.notif.unread', $('#drawer-body')).forEach((n) => n.classList.remove('unread'));
@@ -1077,6 +1431,7 @@
           const c = catInfo(n.category);
           const mine = myReplyFor(n.id);
           const g = n.isSecret ? SECRET_GIFTS[secretInfo(n)?.giftHero] : null;
+          const disp = nominationDisplay(n);
           return `<article class="notif ${n.read ? '' : 'unread'}" style="animation-delay:${Math.min(i, 10) * 40}ms">
             <div class="notif-head">${
               n.isSecret ? `<span class="avatar secret-avatar" aria-hidden="true">${g ? g.icon : '🤫'}</span>` : avatar(s)
@@ -1088,7 +1443,10 @@
               }${n.read ? '' : '<span class="new-dot">NEW</span>'}
               <div class="n-time" title="${esc(fullTime(n.createdAt))}">${esc(fullTime(n.createdAt))} · ${timeAgo(n.createdAt)}</div></div>
             </div>
-            <p class="notif-msg">${esc(nomMessage(n))}</p>
+            ${n.isSecret && disp.reason ? `<div><span class="reason-pill">${esc(disp.reason)}</span></div>` : ''}
+            <p class="notif-msg">${esc(disp.primary)}</p>
+            ${disp.extra ? `<p class="notif-extra">💬 ${n.isSecret ? 'Secret PS note' : 'Personal note'}: “${esc(disp.extra)}”</p>` : ''}
+            ${n.isSecret ? SHIELD_TRACE_HTML : ''}
             <div class="notif-foot">${catPill(n.category)}${giftBadge(n)}
               ${
                 mine
@@ -1129,37 +1487,58 @@
   }
   function closeModals() {
     state.editingEmp = null;
+    pauseDemoVideo();
     $$('.modal').forEach((m) => (m.hidden = true));
+    syncMobileNavActive();
   }
 
   /* ---------------------------------------------------------------- admin */
   function renderAdminCompanyBar() {
+    const superAdmin = isSuperAdmin();
+    const titleEl = $('#admin-title');
+    if (titleEl) titleEl.textContent = superAdmin ? '👑 Super Admin Console' : '⚙️ Company Admin Console';
     const sel = $('#admin-company-select');
-    if (!sel) return;
-    const list = state.companies.length ? state.companies : state.company ? [state.company] : [];
-    if (!state.adminCompanyId && list.length) state.adminCompanyId = list[0].id;
-    sel.innerHTML = list
-      .map((c) => `<option value="${esc(c.id)}" ${c.id === state.adminCompanyId ? 'selected' : ''}>${esc(c.name)}</option>`)
-      .join('');
+    const badge = $('#admin-company-badge');
+    const addBtn = $('#admin-add-company-btn');
     const delBtn = $('#admin-del-company-btn');
+    const addForm = $('#add-company-form');
+    const list = superAdmin ? (state.companies.length ? state.companies : state.company ? [state.company] : []) : (state.company ? [state.company] : []);
+    if (!superAdmin && state.company) state.adminCompanyId = state.company.id;
+    else if (!state.adminCompanyId && list.length) state.adminCompanyId = list[0].id;
+    if (sel) {
+      sel.hidden = !superAdmin;
+      sel.innerHTML = list
+        .map((c) => `<option value="${esc(c.id)}" ${c.id === state.adminCompanyId ? 'selected' : ''}>${esc(c.name)}</option>`)
+        .join('');
+    }
+    const compName = state.adminCompany?.name || state.company?.name || 'Quickinsure';
+    if (badge) {
+      badge.hidden = superAdmin;
+      badge.textContent = `🏢 ${compName} · Company Admin`;
+    }
+    if (addBtn) addBtn.hidden = !superAdmin;
+    if (addForm && !superAdmin) addForm.hidden = true;
     if (delBtn) {
       const canDelete =
+        superAdmin &&
         state.adminCompanyId &&
         state.adminCompanyId !== DataStore.DEFAULT_COMPANY_ID &&
         state.adminCompanyId !== state.company?.id;
       delBtn.hidden = !canDelete;
     }
-    const compName = state.adminCompany?.name || state.company?.name || 'Quickinsure';
     const upName = $('#upload-company-name');
     if (upName) upName.textContent = compName;
     const brName = $('#branding-company-name');
     if (brName) brName.textContent = compName;
+    const scName = $('#scope-company-name');
+    if (scName) scName.textContent = compName;
   }
 
   async function openAdmin(tab = 'upload') {
     if (!isAdmin()) return toast('Admin access is restricted to authorized admins only.', 'error');
     const target = state.adminCompanyId || state.company?.id || DataStore.DEFAULT_COMPANY_ID;
     openModal('#admin-modal');
+    syncMobileNavActive();
     await loadAdminCompany(target);
     switchAdminTab(tab);
   }
@@ -1295,17 +1674,17 @@
     if (rows.length < 2) throw new Error('No data rows found in the file.');
     const header = rows[0].map((h) => String(h ?? '').trim().toLowerCase());
     const find = (test) => header.findIndex(test);
-    const iEmail = find((h) => /e-?mail|user.?id|login.?id/.test(h));
+    const iEmail = find((h) => /user.?id|login.?id|e-?mail/.test(h));
     const iPhone = find((h) => /mobile|phone|contact|cell|whatsapp|tel/.test(h));
-    const iName = find((h) => /name/.test(h) && !/team|floor|dept|department|manager/.test(h));
+    const iName = find((h) => /full.?name|name/.test(h) && !/team|floor|dept|department|manager/.test(h));
     const iEmpId = find((h) => /emp.*id|^id$|employee.*id/.test(h));
     const iTeam = find((h) => /team|department|dept/.test(h));
     const iManager = find((h) => /manager|reporting/.test(h));
     const iDoj = find((h) => /\bdoj\b|join/.test(h));
     const iFloor = find((h) => /floor|location/.test(h));
-    const iRole = find((h) => /role|guardian|tag|title|designation/.test(h));
+    const iRole = find((h) => /role|access|guardian|tag|title|designation/.test(h));
     if (iName < 0 || (iEmail < 0 && iPhone < 0)) {
-      throw new Error('Missing required columns “Emp Name” and either “Email ID” or “Mobile Number”.');
+      throw new Error('Missing required columns “Full Name” and “User ID” (Email ID, Mobile Number, or unique ID like FirstName@12).');
     }
     const cell = (r, i) => (i < 0 ? '' : String(r[i] ?? '').replace(/\s+/g, ' ').trim());
     const seen = new Map();
@@ -1313,30 +1692,37 @@
     let duplicates = 0;
     rows.slice(1).forEach((r, idx) => {
       const name = cell(r, iName);
-      if (!name) return errors.push(`Row ${idx + 2}: missing employee name`);
+      if (!name) return errors.push(`Row ${idx + 2}: missing Full Name`);
       const rawEmail = norm(cell(r, iEmail));
-      const phone = cell(r, iPhone);
-      const digits = normPhone(phone);
+      const phoneRaw = cell(r, iPhone);
+      const userDigits = normPhone(rawEmail);
+      const digits = normPhone(phoneRaw) || (rawEmail && /^\d{7,15}$/.test(userDigits) && rawEmail === userDigits ? userDigits : '');
       let email = '';
       if (rawEmail) {
-        if (rawEmail.length < 2 || /\s/.test(rawEmail)) return errors.push(`Row ${idx + 2}: invalid User ID / Email “${cell(r, iEmail)}”`);
+        if (rawEmail.length < 2 || /\s/.test(rawEmail)) return errors.push(`Row ${idx + 2}: invalid User ID “${cell(r, iEmail)}”`);
         email = rawEmail;
       } else if (digits.length >= 7) {
         email = `mobile:${digits}`;
       } else {
-        return errors.push(`Row ${idx + 2}: provide Email ID or valid Mobile Number`);
+        return errors.push(`Row ${idx + 2}: provide User ID (Email / Mobile / Name@12)`);
       }
+      const roleVal = cell(r, iRole);
+      const lowerRole = roleVal.toLowerCase();
+      let accessRole = '';
+      if (/^(company\s*)?admin$/.test(lowerRole)) accessRole = 'admin';
+      else if (/^(teammate|member|user|employee)$/.test(lowerRole)) accessRole = 'teammate';
       if (seen.has(email)) duplicates++;
       seen.set(email, {
         empId: cell(r, iEmpId),
         name,
         email,
-        phone,
+        phone: phoneRaw || (rawEmail && /^\d{7,15}$/.test(rawEmail) ? rawEmail : ''),
         team: cell(r, iTeam) || 'General',
         manager: cell(r, iManager),
         doj: cell(r, iDoj),
         floor: cell(r, iFloor) || 'Main Floor',
-        role: cell(r, iRole),
+        role: accessRole ? '' : roleVal,
+        ...(accessRole ? { accessRole } : {}),
       });
     });
     return { employees: [...seen.values()], errors, duplicates };
@@ -1366,9 +1752,9 @@
         <b>📄 ${esc(file.name)}</b> — ${res.employees.length} valid employees across ${teams.size} team${teams.size > 1 ? 's' : ''}.
         ${res.duplicates ? `<div class="small">♻️ ${res.duplicates} duplicate email${res.duplicates > 1 ? 's' : ''} merged.</div>` : ''}
         ${res.errors.length ? `<div class="small">⚠️ ${res.errors.length} row(s) skipped:</div><ul>${res.errors.slice(0, 30).map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
-        <div class="table-wrap"><table><thead><tr><th>Emp ID</th><th>Name</th><th>Email</th><th>Mobile</th><th>Team</th><th>Manager</th><th>DOJ</th></tr></thead><tbody>
-        ${res.employees.slice(0, 8).map((e) => `<tr><td>${esc(e.empId)}</td><td>${esc(e.name)}</td><td>${esc(displayEmail(e.email))}</td><td>${esc(e.phone || '—')}</td><td>${esc(e.team)}</td><td>${esc(e.manager)}</td><td>${esc(e.doj)}</td></tr>`).join('')}
-        ${res.employees.length > 8 ? `<tr><td colspan="7" class="muted">…and ${res.employees.length - 8} more</td></tr>` : ''}
+        <div class="table-wrap"><table><thead><tr><th>Full Name</th><th>User ID</th><th>Team</th><th>Role</th></tr></thead><tbody>
+        ${res.employees.slice(0, 8).map((e) => `<tr><td>${esc(e.name)}</td><td>${esc(displayEmail(e.email))}</td><td>${esc(e.team)}</td><td>${e.accessRole === 'admin' ? 'Admin' : 'Teammate'}</td></tr>`).join('')}
+        ${res.employees.length > 8 ? `<tr><td colspan="4" class="muted">…and ${res.employees.length - 8} more</td></tr>` : ''}
         </tbody></table></div>
         <button id="confirm-import" class="btn btn-primary" type="button">✅ Import ${res.employees.length} employees</button>
       </div>`;
@@ -1404,10 +1790,11 @@
 
   function templateRows() {
     return [
-      ['Emp ID', 'Emp Name', 'DOJ', 'Email ID', 'Mobile Number', 'Manager Name', 'Teams'],
-      ['EMP-001', 'Jane Doe', '15-Jan-24', 'jane.doe@company.com', '9876543210', 'Alex Lead', 'Engineering'],
-      ['EMP-002', 'John Smith', '1-Mar-25', 'john.smith@company.com', '9123456789', 'Alex Lead', 'Engineering'],
-      ['EMP-003', 'Asha Verma', '10-Jul-24', '', '9988776655', 'Sam Director', 'Operations'],
+      ['Full Name', 'User ID', 'Team'],
+      ['Aarav Sharma', 'aarav.sharma@company.com', 'Engineering'],
+      ['Priya Nair', '9876543210', 'Sales'],
+      ['Karan Patel', 'Karan@12', 'Operations'],
+      ['Meera Joshi', 'Meera@14', ''],
     ];
   }
 
@@ -1433,58 +1820,73 @@
     const list = emps
       .filter((e) => !q || [e.empId, e.name, e.email, e.phone, e.team, e.manager, e.doj, e.floor, e.role].join(' ').toLowerCase().includes(q))
       .sort((a, b) => a.team.localeCompare(b.team) || a.name.localeCompare(b.name));
-    $('#dir-table').innerHTML = `<table><thead><tr><th>Emp ID</th><th>Name</th><th>User ID / Email</th><th>Mobile</th><th>Team</th><th>Manager</th><th>DOJ</th><th></th></tr></thead><tbody>
+    $('#dir-table').innerHTML = `<table><thead><tr><th>Full Name</th><th>User ID</th><th>Team</th><th>Manager</th><th>Role</th><th>Mobile</th><th></th></tr></thead><tbody>
       ${list
         .map((e) => {
           const emailKey = norm(e.email);
+          const isEmpSuper = e.isSuperAdmin || SUPER_ADMIN_EMAILS.has(emailKey);
           const isEditing = state.editingEmp === emailKey;
           if (isEditing) {
             return `<tr class="editing" data-row-email="${esc(emailKey)}">
-              <td>${esc(e.empId)}</td>
-              <td>${esc(e.name)}</td>
+              <td><input class="dir-edit-input" data-edit-field="name" value="${esc(e.name)}" aria-label="Full Name for ${esc(e.name)}" /></td>
               <td>${esc(displayEmail(e.email))}</td>
-              <td><input class="dir-edit-input" data-edit-field="phone" type="tel" inputmode="tel" value="${esc(e.phone || '')}" placeholder="Mobile" aria-label="Mobile for ${esc(e.name)}" /></td>
               <td><input class="dir-edit-input" data-edit-field="team" list="team-options" value="${esc(e.team)}" aria-label="Team for ${esc(e.name)}" /></td>
               <td><input class="dir-edit-input" data-edit-field="manager" list="manager-options" value="${esc(e.manager)}" placeholder="Manager name" aria-label="Manager for ${esc(e.name)}" /></td>
-              <td>${esc(e.doj)}</td>
+              <td>${
+                isEmpSuper
+                  ? roleBadge(e)
+                  : `<select class="dir-edit-input" data-edit-field="accessRole" aria-label="Role for ${esc(e.name)}">
+                      <option value="teammate" ${e.accessRole !== 'admin' ? 'selected' : ''}>Teammate</option>
+                      <option value="admin" ${e.accessRole === 'admin' ? 'selected' : ''}>Admin</option>
+                    </select>`
+              }</td>
+              <td><input class="dir-edit-input" data-edit-field="phone" type="tel" inputmode="tel" value="${esc(e.phone || '')}" placeholder="Mobile" aria-label="Mobile for ${esc(e.name)}" /></td>
               <td><span class="dir-actions">
                 <button type="button" class="save-btn" data-save="${esc(emailKey)}">Save</button>
                 <button type="button" class="cancel-btn" data-cancel-edit aria-label="Cancel edit">✕</button>
               </span></td>
             </tr>`;
           }
-          return `<tr><td>${esc(e.empId)}</td><td>${esc(e.name)}</td><td>${esc(displayEmail(e.email))}</td><td>${esc(e.phone || '—')}</td><td>${esc(e.team)}</td><td>${esc(e.manager)}</td><td>${esc(e.doj)}</td>
+          return `<tr><td>${esc(e.name)}</td><td>${esc(displayEmail(e.email))}</td><td>${esc(e.team)}</td><td>${esc(e.manager || '—')}</td><td>${roleBadge(e)}</td><td>${esc(e.phone || '—')}</td>
           <td><span class="dir-actions">
-            <button type="button" class="edit-btn" data-edit="${esc(emailKey)}" title="Edit team, manager &amp; mobile for ${esc(e.name)}" aria-label="Edit ${esc(e.name)}">✏️</button>
-            <button type="button" class="del-btn" data-del="${esc(emailKey)}" title="Remove ${esc(e.name)}" aria-label="Remove ${esc(e.name)}">🗑️</button>
+            <button type="button" class="edit-btn" data-edit="${esc(emailKey)}" title="Edit name, team, role &amp; manager for ${esc(e.name)}" aria-label="Edit ${esc(e.name)}">✏️</button>
+            ${isEmpSuper ? '' : `<button type="button" class="del-btn" data-del="${esc(emailKey)}" title="Remove ${esc(e.name)}" aria-label="Remove ${esc(e.name)}">🗑️</button>`}
           </span></td></tr>`;
         })
-        .join('') || '<tr><td colspan="8" class="muted">No employees match.</td></tr>'}
+        .join('') || '<tr><td colspan="7" class="muted">No employees match.</td></tr>'}
       </tbody></table><div class="muted small" style="padding:8px 12px">${list.length} of ${emps.length} employees in ${esc(state.adminCompany?.name || 'company')}</div>`;
   }
 
   async function saveDirectoryEdit(email, tr) {
     if (!tr) return;
+    const nameInput = tr.querySelector('[data-edit-field="name"]');
     const phoneInput = tr.querySelector('[data-edit-field="phone"]');
     const teamInput = tr.querySelector('[data-edit-field="team"]');
     const mgrInput = tr.querySelector('[data-edit-field="manager"]');
+    const roleSelect = tr.querySelector('[data-edit-field="accessRole"]');
+    const name = String(nameInput?.value || '').replace(/\s+/g, ' ').trim();
     const phone = String(phoneInput?.value || '').trim();
-    const team = String(teamInput?.value || '').replace(/\s+/g, ' ').trim();
+    const team = String(teamInput?.value || '').replace(/\s+/g, ' ').trim() || 'General';
     const manager = String(mgrInput?.value || '').replace(/\s+/g, ' ').trim();
-    if (!team) {
-      toast('Team name cannot be empty.', 'error');
-      teamInput?.focus();
-      return;
-    }
     const existing = adminByEmail(email);
     if (!existing) return toast('Employee not found in directory.', 'error');
+    if (!name) {
+      toast('Full name cannot be empty.', 'error');
+      nameInput?.focus();
+      return;
+    }
+    const accessRole = existing.isSuperAdmin || SUPER_ADMIN_EMAILS.has(norm(email))
+      ? undefined
+      : (roleSelect?.value || existing.accessRole || 'teammate');
     const companyId = state.adminCompanyId || state.company?.id || DataStore.DEFAULT_COMPANY_ID;
-    await DataStore.upsertEmployees([{ ...existing, phone, team, manager }], { companyId });
+    const patch = { ...existing, name, phone, team, manager };
+    if (accessRole) patch.accessRole = accessRole;
+    await DataStore.upsertEmployees([patch], { companyId });
     state.editingEmp = null;
     await loadAdminCompany(companyId);
     renderDirectory();
     afterDirectoryChange();
-    toast(`✅ Updated <b>${esc(existing.name)}</b> — Team: ${esc(team)}${manager ? `, Manager: ${esc(manager)}` : ''}`);
+    toast(`✅ Updated <b>${esc(name)}</b> — Team: ${esc(team)}${accessRole ? ` · Role: ${accessRole === 'admin' ? 'Admin' : 'Teammate'}` : ''}`);
   }
 
   function summaryRows() {
@@ -1505,6 +1907,8 @@
           hulk: by('hulk'),
           spiderman: by('spiderman'),
           strange: by('strange'),
+          blackwidow: by('blackwidow'),
+          shuri: by('shuri'),
           gift,
           legacy,
           repliesSent,
@@ -1528,6 +1932,10 @@
       .join('');
     $('#set-leaderboard').checked = !!state.adminSettings.showLeaderboard;
     $('#set-self').checked = !!state.adminSettings.allowSelfNomination;
+    const curScope = state.adminSettings.nominationScope || state.adminCompany?.nominationScope || 'both';
+    $$('input[name="nom-scope"]').forEach((r) => (r.checked = r.value === curScope));
+    const scName = $('#scope-company-name');
+    if (scName) scName.textContent = state.adminCompany?.name || state.company?.name || 'this company';
 
     const top = adminLeaderboard().slice(0, 10);
     $('#summary-top').innerHTML = top.length
@@ -1537,11 +1945,11 @@
       : '<div class="empty">No nominations yet.</div>';
 
     $('#summary-table').innerHTML = `<table><thead><tr><th>Name</th><th>Team</th><th>Floor</th><th class="num">Sent</th><th class="num">Received</th>
-      <th class="num">🦾 Iron Man</th><th class="num">🛡️ Cap</th><th class="num">💚 Hulk</th><th class="num">🕷️ Spidey</th><th class="num">🌀 Strange</th>${hasLegacy ? '<th class="num">🏛️ Legacy</th>' : ''}<th class="num">🎁 Secret Gift</th><th class="num">Replies sent</th></tr></thead><tbody>
+      <th class="num">🦾 Iron Man</th><th class="num">🛡️ Cap</th><th class="num">💚 Hulk</th><th class="num">🕷️ Spidey</th><th class="num">🌀 Strange</th><th class="num">🕸️ Widow</th><th class="num">🐆 Shuri</th>${hasLegacy ? '<th class="num">🏛️ Legacy</th>' : ''}<th class="num">🎁 Secret Gift</th><th class="num">Replies sent</th></tr></thead><tbody>
       ${rows
         .map(
           (r) => `<tr><td>${esc(r.e.name)}</td><td>${esc(r.e.team)}</td><td>${esc(r.e.floor)}</td><td class="num">${r.sent}</td><td class="num"><b>${r.received}</b></td>
-          <td class="num">${r.ironman}</td><td class="num">${r.captain}</td><td class="num">${r.hulk}</td><td class="num">${r.spiderman}</td><td class="num">${r.strange}</td>${hasLegacy ? `<td class="num">${r.legacy}</td>` : ''}
+          <td class="num">${r.ironman}</td><td class="num">${r.captain}</td><td class="num">${r.hulk}</td><td class="num">${r.spiderman}</td><td class="num">${r.strange}</td><td class="num">${r.blackwidow}</td><td class="num">${r.shuri}</td>${hasLegacy ? `<td class="num">${r.legacy}</td>` : ''}
           <td class="num">${r.gift ? `<span class="secret-badge">🎁 Yes (${r.gift})</span>` : '<span class="muted">—</span>'}</td><td class="num">${r.repliesSent}</td></tr>`
         )
         .join('')}</tbody></table>`;
@@ -1591,8 +1999,8 @@
 
   function exportSummary() {
     const slug = state.adminCompanyId || 'company';
-    const header = ['Emp ID', 'Name', 'Email ID', 'Mobile', 'Team', 'Manager', 'Floor', 'Role', 'Sent', 'Received', 'Iron Man', 'Captain America', 'Hulk', 'Spider-Man', 'Doctor Strange', 'Legacy', 'Has Secret Hero Gift', 'Secret Gift Count', 'Replies Sent'];
-    const rows = summaryRows().map((r) => [r.e.empId, r.e.name, displayEmail(r.e.email), r.e.phone || '', r.e.team, r.e.manager, r.e.floor, r.e.role, r.sent, r.received, r.ironman, r.captain, r.hulk, r.spiderman, r.strange, r.legacy, r.gift > 0 ? 'Yes' : 'No', r.gift, r.repliesSent]);
+    const header = ['Emp ID', 'Full Name', 'User ID', 'Mobile', 'Team', 'Manager', 'Floor', 'Access Role', 'Sent', 'Received', 'Iron Man', 'Captain America', 'Hulk', 'Spider-Man', 'Doctor Strange', 'Black Widow', 'Shuri', 'Legacy', 'Has Secret Hero Gift', 'Secret Gift Count', 'Replies Sent'];
+    const rows = summaryRows().map((r) => [r.e.empId, r.e.name, displayEmail(r.e.email), r.e.phone || '', r.e.team, r.e.manager, r.e.floor, r.e.isSuperAdmin ? 'Super Admin' : r.e.accessRole === 'admin' ? 'Admin' : 'Teammate', r.sent, r.received, r.ironman, r.captain, r.hulk, r.spiderman, r.strange, r.blackwidow, r.shuri, r.legacy, r.gift > 0 ? 'Yes' : 'No', r.gift, r.repliesSent]);
     download(`office-avengers-${slug}-summary-${new Date().toISOString().slice(0, 10)}.csv`, toCSV([header, ...rows]));
   }
 
@@ -1602,13 +2010,63 @@
       e.preventDefault();
       login($('#login-email').value);
     });
+    $('#demo-open-btn').addEventListener('click', () => {
+      openModal('#demo-modal');
+      const dv = $('#login-demo-video');
+      if (dv) {
+        try { dv.currentTime = 0; } catch (_) {}
+        dv.play().catch(() => {});
+      }
+    });
 
     $('#intro-skip').addEventListener('click', finishIntro);
     $('#intro-enter').addEventListener('click', finishIntro);
+    $('#intro-reassemble').addEventListener('click', () => { HolidayAudio.unlock(); playIntro(); });
+    $('#reassemble-btn').addEventListener('click', () => { HolidayAudio.unlock(); playIntro(); });
 
     $('#logout-btn').addEventListener('click', logout);
     $('#admin-btn').addEventListener('click', () => openAdmin('summary'));
     $('#bell-btn').addEventListener('click', openDrawer);
+
+    // Native mobile bottom nav & swipe-right-to-close drawer
+    const mNav = $('#mobile-nav');
+    if (mNav) {
+      mNav.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-mnav]');
+        if (!btn) return;
+        const target = btn.dataset.mnav;
+        if (target === 'inbox') {
+          closeModals();
+          openDrawer();
+        } else if (target === 'admin') {
+          closeDrawer();
+          openAdmin('summary');
+        } else {
+          closeDrawer();
+          closeModals();
+          setMobileView(target);
+        }
+      });
+    }
+    const drawerEl = $('#notif-drawer');
+    if (drawerEl) {
+      let touchStartX = 0;
+      let touchStartY = 0;
+      drawerEl.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches[0];
+        if (!t) return;
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+      }, { passive: true });
+      drawerEl.addEventListener('touchend', (e) => {
+        if (!drawerEl.classList.contains('open')) return;
+        const t = e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - touchStartX;
+        const dy = Math.abs(t.clientY - touchStartY);
+        if (dx > 75 && dy < 55) closeDrawer();
+      }, { passive: true });
+    }
 
     const audioBtn = $('#audio-toggle');
     audioBtn.addEventListener('click', () => HolidayAudio.toggle());
@@ -1642,10 +2100,19 @@
       const card = e.target.closest('[data-gift]');
       if (!card) return;
       state.giftHero = card.dataset.gift;
+      state.giftReason = SECRET_GIFTS[state.giftHero]?.reasons[0] || '';
       renderGiftPicker();
       renderRecipients();
       updateSubmitLabel();
       $(`[data-gift="${state.giftHero}"]`)?.focus();
+    });
+    $('#gift-reasons').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-reason]');
+      if (!chip) return;
+      state.giftReason = chip.dataset.reason;
+      renderGiftReasons();
+      renderHeroPreview();
+      chip.focus();
     });
 
     $('#team-filter-btn').addEventListener('click', () => {
@@ -1772,7 +2239,7 @@
         return download('office-avengers-employee-template.csv', toCSV(templateRows()));
       }
       const ws = XLSX.utils.aoa_to_sheet(templateRows());
-      ws['!cols'] = [{ wch: 12 }, { wch: 22 }, { wch: 12 }, { wch: 30 }, { wch: 20 }, { wch: 20 }];
+      ws['!cols'] = [{ wch: 24 }, { wch: 30 }, { wch: 18 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Employees');
       XLSX.writeFile(wb, 'office-avengers-employee-template.xlsx');
@@ -1860,25 +2327,33 @@
       e.preventDefault();
       const fd = Object.fromEntries(new FormData(e.target));
       const rawEmail = norm(fd.email);
-      const digits = normPhone(fd.phone);
-      if (!rawEmail && digits.length < 7) return toast('Enter a User ID / Email ID or a valid Mobile Number.', 'error');
-      if (rawEmail && (rawEmail.length < 2 || /\s/.test(rawEmail))) return toast('Please enter a valid User ID or Email ID (no spaces).', 'error');
+      const digits = normPhone(fd.phone) || (/^\d{7,15}$/.test(rawEmail) ? rawEmail : '');
+      if (!rawEmail && digits.length < 7) return toast('Enter a User ID (Email / Mobile / Name@12).', 'error');
+      if (rawEmail && (rawEmail.length < 2 || /\s/.test(rawEmail))) return toast('Please enter a valid User ID (no spaces).', 'error');
       const keyEmail = rawEmail || `mobile:${digits}`;
+      const team = String(fd.team || '').replace(/\s+/g, ' ').trim() || 'General';
+      const accessRole = fd.accessRole === 'admin' ? 'admin' : 'teammate';
       const existing = adminByEmail(keyEmail);
-      const merged = existing
-        ? {
-            ...existing,
-            ...Object.fromEntries(Object.entries(fd).filter(([, v]) => String(v || '').trim() !== '')),
-            email: keyEmail,
-          }
-        : { ...fd, email: keyEmail };
+      const payload = {
+        ...(existing || {}),
+        name: String(fd.name || '').replace(/\s+/g, ' ').trim(),
+        email: keyEmail,
+        phone: existing?.phone || (/^\d{7,15}$/.test(keyEmail) ? keyEmail : ''),
+        team,
+        manager: String(fd.manager || '').replace(/\s+/g, ' ').trim() || existing?.manager || '',
+        accessRole,
+      };
       const companyId = state.adminCompanyId || state.company?.id || DataStore.DEFAULT_COMPANY_ID;
-      await DataStore.upsertEmployees([merged], { companyId });
-      await loadAdminCompany(companyId);
-      e.target.reset();
-      renderDirectory();
-      afterDirectoryChange();
-      toast(existing ? `Updated ${esc(merged.name)}.` : `Added ${esc(merged.name)} to ${esc(state.adminCompany?.name || 'directory')}.`);
+      try {
+        await DataStore.upsertEmployees([payload], { companyId });
+        await loadAdminCompany(companyId);
+        e.target.reset();
+        renderDirectory();
+        afterDirectoryChange();
+        toast(existing ? `Updated ${esc(payload.name)} (${accessRole === 'admin' ? 'Admin' : 'Teammate'}).` : `Added ${esc(payload.name)} as ${accessRole === 'admin' ? 'Admin' : 'Teammate'} in ${esc(state.adminCompany?.name || 'directory')}.`);
+      } catch (err) {
+        toast(esc(err.message || 'Could not save employee.'), 'error');
+      }
     });
 
     // Multi-company admin selector & CRUD
@@ -1900,15 +2375,17 @@
     });
     $('#add-company-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const name = String(new FormData(e.target).get('name') || '').trim();
+      const fd = new FormData(e.target);
+      const name = String(fd.get('name') || '').trim();
+      const nominationScope = String(fd.get('nominationScope') || 'both');
       if (!name) return;
       try {
-        const comp = await DataStore.createCompany({ name });
+        const comp = await DataStore.createCompany({ name, nominationScope });
         e.target.reset();
         e.target.hidden = true;
         await loadAdminCompany(comp.id);
         switchAdminTab('directory');
-        toast(`🏢 Created company <b>${esc(comp.name)}</b>! Now upload employees or a logo.`);
+        toast(`🏢 Created company <b>${esc(comp.name)}</b>! Now add admins/employees or upload Excel.`);
       } catch (err) {
         toast(esc(err.message || 'Could not create company.'), 'error');
       }
@@ -1945,6 +2422,26 @@
         if (state.me) renderRecipients();
       }
     });
+    $$('input[name="nom-scope"]').forEach((radio) =>
+      radio.addEventListener('change', async (e) => {
+        if (!e.target.checked) return;
+        const val = e.target.value;
+        const cid = state.adminCompanyId || state.company?.id || DataStore.DEFAULT_COMPANY_ID;
+        try {
+          state.adminSettings = await DataStore.updateSettings({ nominationScope: val }, cid);
+          if (state.adminCompany) state.adminCompany.nominationScope = val;
+          if (cid === state.company?.id) {
+            state.settings = { ...state.settings, nominationScope: val };
+            if (state.company) state.company.nominationScope = val;
+            if (state.me) renderRecipients();
+          }
+          const labels = { team: 'Only Team Wise', all: 'To All', both: 'Both (Team & All)' };
+          toast(`🎯 Nomination scope updated to <b>${labels[val] || val}</b>`, 'info');
+        } catch (err) {
+          toast(esc(err.message || 'Could not update nomination scope.'), 'error');
+        }
+      })
+    );
     $('#logo-input').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;

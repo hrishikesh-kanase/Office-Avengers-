@@ -20,7 +20,7 @@
     seeded: PREFIX + 'seeded',
     session: PREFIX + 'session',
   };
-  const DEFAULT_SETTINGS = { allowSelfNomination: false, showLeaderboard: true, companyLogo: '' };
+  const DEFAULT_SETTINGS = { allowSelfNomination: false, showLeaderboard: true, companyLogo: '', nominationScope: 'both' };
   const MIGRATED_KEY = PREFIX + 'migratedToDb';
   const API_URL = '/api/store';
 
@@ -103,6 +103,7 @@
           logo: oldSettings.companyLogo || '',
           allowSelfNomination: !!oldSettings.allowSelfNomination,
           showLeaderboard: oldSettings.showLeaderboard !== false,
+          nominationScope: oldSettings.nominationScope || 'both',
         },
       ];
     }
@@ -129,6 +130,7 @@
           allowSelfNomination: !!company.allowSelfNomination,
           showLeaderboard: company.showLeaderboard !== false,
           companyLogo: company.logo || '',
+          nominationScope: company.nominationScope || 'both',
         },
       };
     }
@@ -229,9 +231,9 @@
       },
 
       /* Companies */
-      async createCompany({ name, logo = '' }) {
+      async createCompany({ name, logo = '', nominationScope = 'both' }) {
         if (mode === 'api') {
-          const r = await apiPost({ action: 'createCompany', actorEmail: session.get(), name, logo });
+          const r = await apiPost({ action: 'createCompany', actorEmail: session.get(), name, logo, nominationScope });
           return r.company;
         }
         const companies = await localCompanies();
@@ -239,7 +241,7 @@
         let id = base;
         let i = 2;
         while (companies.some((c) => c.id === id)) id = `${base}-${i++}`;
-        const company = { id, name: clean(name), logo, allowSelfNomination: false, showLeaderboard: true };
+        const company = { id, name: clean(name), logo, allowSelfNomination: false, showLeaderboard: true, nominationScope: nominationScope || 'both' };
         companies.push(company);
         await adapter.set(KEYS.companies, companies);
         return company;
@@ -318,15 +320,17 @@
           let email = norm(raw.email);
           if (!email && phoneDigits.length >= 7) email = `mobile:${phoneDigits}`;
           if (!email) continue;
+          const prev = map.get(email);
           const emp = {
             empId: clean(raw.empId),
             name: clean(raw.name),
             email,
-            phone: clean(raw.phone),
+            phone: clean(raw.phone) || (/^\d{7,15}$/.test(email) ? email : ''),
             companyId,
             team: clean(raw.team) || 'General',
             floor: clean(raw.floor) || 'Main Floor',
             role: clean(raw.role),
+            accessRole: raw.accessRole || prev?.accessRole || 'teammate',
             manager: clean(raw.manager),
             doj: clean(raw.doj),
           };
@@ -436,11 +440,13 @@
           if (typeof patch.allowSelfNomination === 'boolean') companies[idx].allowSelfNomination = patch.allowSelfNomination;
           if (typeof patch.showLeaderboard === 'boolean') companies[idx].showLeaderboard = patch.showLeaderboard;
           if (typeof patch.companyLogo === 'string') companies[idx].logo = patch.companyLogo;
+          if (typeof patch.nominationScope === 'string') companies[idx].nominationScope = patch.nominationScope;
           await adapter.set(KEYS.companies, companies);
           return {
             allowSelfNomination: !!companies[idx].allowSelfNomination,
             showLeaderboard: companies[idx].showLeaderboard !== false,
             companyLogo: companies[idx].logo || '',
+            nominationScope: companies[idx].nominationScope || 'both',
           };
         }
         return { ...DEFAULT_SETTINGS, ...patch };

@@ -3,6 +3,14 @@
   'use strict';
 
   const reduceMotion = global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isCompact = () => innerWidth <= 640;
+  const debounce = (fn, ms = 120) => {
+    let t;
+    return () => {
+      clearTimeout(t);
+      t = setTimeout(fn, ms);
+    };
+  };
   const STAR_COLORS = ['#ffffff', '#ffd36b', '#38bdf8', '#ff6b81', '#a78bfa'];
   const PALETTE = ['#f5b942', '#38bdf8', '#e11d48', '#2563eb', '#22c55e', '#ffffff', '#c084fc'];
   const CONFETTI = ['#e11d48', '#f5b942', '#38bdf8', '#2563eb', '#22c55e', '#a855f7', '#ffffff'];
@@ -10,9 +18,9 @@
   const pick = (arr) => arr[(Math.random() * arr.length) | 0];
 
   function fit(canvas) {
-    const dpr = Math.min(global.devicePixelRatio || 1, 2);
-    canvas.width = innerWidth * dpr;
-    canvas.height = innerHeight * dpr;
+    const dpr = Math.min(global.devicePixelRatio || 1, isCompact() ? 1.5 : 2);
+    canvas.width = Math.round(innerWidth * dpr);
+    canvas.height = Math.round(innerHeight * dpr);
     canvas.style.width = innerWidth + 'px';
     canvas.style.height = innerHeight + 'px';
     const ctx = canvas.getContext('2d');
@@ -23,19 +31,40 @@
   /* ---------------- Cosmic Starlight & Golden New Year Sparks ---------------- */
   const cosmos = {
     sparks: [],
+    rafId: 0,
+    targetCount() {
+      return reduceMotion ? 24 : isCompact() ? 38 : Math.min(105, Math.round(innerWidth / 12));
+    },
     start(canvas) {
       this.canvas = canvas;
       this.ctx = fit(canvas);
-      const count = reduceMotion ? 36 : Math.min(130, Math.round(innerWidth / 11));
-      this.sparks = Array.from({ length: count }, () => this.make(true));
-      addEventListener('resize', () => {
+      this.sparks = Array.from({ length: this.targetCount() }, () => this.make(true));
+      addEventListener('resize', debounce(() => {
         this.ctx = fit(canvas);
-      });
+        const want = this.targetCount();
+        while (this.sparks.length < want) this.sparks.push(this.make(true));
+        if (this.sparks.length > want) this.sparks.length = want;
+      }, 120));
       const loop = () => {
+        if (document.hidden) {
+          this.rafId = 0;
+          return;
+        }
         this.tick();
-        requestAnimationFrame(loop);
+        this.rafId = requestAnimationFrame(loop);
       };
-      requestAnimationFrame(loop);
+      this._loop = loop;
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = 0;
+          }
+        } else if (!this.rafId) {
+          this.rafId = requestAnimationFrame(loop);
+        }
+      });
+      if (!document.hidden) this.rafId = requestAnimationFrame(loop);
     },
     make(anywhere) {
       const r = rand(0.9, 2.8);
@@ -82,7 +111,7 @@
     init(canvas) {
       this.canvas = canvas;
       this.ctx = fit(canvas);
-      addEventListener('resize', () => (this.ctx = fit(canvas)));
+      addEventListener('resize', debounce(() => (this.ctx = fit(canvas)), 120));
     },
 
     loop() {
@@ -116,7 +145,7 @@
     },
 
     burst(x, y, color) {
-      const count = reduceMotion ? 30 : (rand(60, 95) | 0);
+      const count = reduceMotion ? 24 : isCompact() ? (rand(34, 54) | 0) : (rand(60, 90) | 0);
       const base = color || pick(PALETTE);
       const ring = Math.random() < 0.35;
       for (let i = 0; i < count; i++) {
@@ -139,7 +168,8 @@
     burstConfetti(n = 160, originX, originY) {
       const ox = originX ?? innerWidth / 2;
       const oy = originY ?? innerHeight * 0.65;
-      for (let i = 0; i < (reduceMotion ? 50 : n); i++) {
+      const total = reduceMotion ? 45 : isCompact() ? Math.min(n, 85) : n;
+      for (let i = 0; i < total; i++) {
         const a = rand(-Math.PI * 0.92, -Math.PI * 0.08);
         const s = rand(6, 15);
         this.confetti.push({
@@ -166,8 +196,9 @@
       this.launch(2);
       this.showTimer = setInterval(() => {
         if (performance.now() > this.showEnd) return this.stopShow();
-        this.launch(Math.random() < 0.4 ? 2 : 1);
-      }, reduceMotion ? rate * 2.5 : rate);
+        if (document.hidden) return;
+        this.launch(Math.random() < (isCompact() ? 0.25 : 0.4) ? 2 : 1);
+      }, reduceMotion ? rate * 2.5 : isCompact() ? Math.round(rate * 1.25) : rate);
       this.loop();
     },
 

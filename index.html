@@ -7,11 +7,12 @@
   <meta name="description" content="Assemble your Office Avengers & send Secret Hero Gifts for Happy New Year 2027." />
   <meta name="theme-color" content="#0b132b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="mobile-web-app-capable" content="yes" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Cinzel:wght@700;900&family=Orbitron:wght@600;800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
@@ -42,7 +43,10 @@
             <path d="M26 44 H58 L50 37 L50 51 Z" fill="#38bdf8" opacity="0.9" />
           </svg>
         </div>
-        <h1 class="brand-title">Office Avengers</h1>
+        <h1 class="brand-title av-wordmark av-wordmark-lg">
+          <span class="av-kicker">OFFICE</span>
+          <span class="av-title"><span class="av-a">A</span>VENGERS</span>
+        </h1>
         <p class="login-sub">Happy New Year 2027 · Assemble &amp; Celebrate</p>
         <form id="login-form" class="login-form" novalidate>
           <label for="login-email">User ID</label>
@@ -50,6 +54,7 @@
           <p id="login-error" class="form-error" role="alert"></p>
           <button class="btn btn-primary btn-lg" type="submit">⚡ Assemble &amp; Enter HQ</button>
         </form>
+        <button id="demo-open-btn" class="btn btn-gold btn-block demo-open-btn" type="button">🎬 Demo</button>
         <p class="login-hint">Log in with your registered User ID — your company and team are detected automatically.</p>
       </div>
     </div>
@@ -63,41 +68,139 @@
   </div>
   <section id="intro" class="intro" hidden aria-live="polite">
     <button id="intro-skip" class="btn btn-ghost intro-skip" type="button">Skip Intro ⏭</button>
+    <div id="action-banner" class="action-banner" aria-hidden="true"></div>
+
+    <!-- Action FX Layer (behind heroes) -->
+    <div class="action-fx action-fx-back" aria-hidden="true">
+      <div class="fx-ironman-trail"></div>
+      <div class="fx-im-thruster"></div>
+      <div class="fx-hulk-breach">
+        <svg viewBox="0 0 280 280" width="100%" height="100%">
+          <defs>
+            <radialGradient id="hulkBreachGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#020617" stop-opacity="0.98" />
+              <stop offset="56%" stop-color="#052e16" stop-opacity="0.92" />
+              <stop offset="76%" stop-color="#22c55e" stop-opacity="0.72" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="140" cy="140" r="130" fill="url(#hulkBreachGlow)" />
+          <polygon points="140,24 166,64 218,38 198,92 256,110 212,144 252,196 192,190 176,252 136,208 92,250 86,194 26,198 68,148 24,104 82,92 68,38 116,66" fill="#020617" stroke="#86efac" stroke-width="3.2" stroke-linejoin="round" />
+          <g fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" opacity="0.88">
+            <path d="M140 24 L144 2 M218 38 L248 14 M256 110 L278 106 M252 196 L278 218 M176 252 L192 278 M92 250 L74 278 M26 198 L2 214 M24 104 L2 88 M68 38 L44 12" />
+            <path d="M166 64 L188 22 M198 92 L240 62 M212 144 L268 152 M192 190 L226 238 M136 208 L138 266 M86 194 L42 238 M68 148 L12 150 M82 92 L36 58" stroke="#86efac" stroke-width="1.6" />
+          </g>
+        </svg>
+      </div>
+      <div class="fx-hulk-ring r1"></div>
+      <div class="fx-hulk-ring r2"></div>
+      <div class="fx-strange-portal">
+        <svg viewBox="0 0 220 220" width="100%" height="100%">
+          <defs>
+            <radialGradient id="portalGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#fff7ed" stop-opacity="0.9" />
+              <stop offset="28%" stop-color="#fb923c" stop-opacity="0.72" />
+              <stop offset="62%" stop-color="#ea580c" stop-opacity="0.45" />
+              <stop offset="86%" stop-color="#9a3412" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+          <circle cx="110" cy="110" r="102" fill="url(#portalGlow)" />
+          <g class="portal-rune-ring" fill="none" stroke="#fed7aa" stroke-opacity="0.82">
+            <circle cx="110" cy="110" r="88" stroke-width="2.5" stroke-dasharray="12 6 3 6" />
+            <circle cx="110" cy="110" r="72" stroke-width="1.8" stroke-dasharray="6 4" />
+            <rect x="52" y="52" width="116" height="116" stroke-width="1.8" stroke="#fb923c" />
+            <rect x="52" y="52" width="116" height="116" stroke-width="1.8" stroke="#fde047" transform="rotate(45 110 110)" />
+            <circle cx="110" cy="110" r="56" stroke-width="2" stroke="#fff7ed" stroke-dasharray="18 8" />
+          </g>
+        </svg>
+      </div>
+      <div class="fx-widow-grapple">
+        <span class="widow-wire"></span>
+        <svg class="widow-bolts" viewBox="0 0 180 180" width="100%" height="100%" fill="none">
+          <path d="M90 12 L74 56 L98 62 L66 116 L90 120 L58 170" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M128 24 L108 66 L132 74 L96 130" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <path d="M46 38 L66 76 L48 84 L76 142" stroke="#f43f5e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />
+        </svg>
+      </div>
+      <div class="fx-shuri-wave">
+        <span class="shuri-scan"></span>
+        <span class="shuri-ring sr1"></span>
+        <span class="shuri-ring sr2"></span>
+      </div>
+    </div>
+
     <div class="avengers-stage" id="hero-stage">
       <div class="heroes-row">
         <!-- 1. Iron Man -->
-        <div class="hero-card hero-ironman">
-          <div class="hero-art"><img src="assets/heroes/ironman.jpg?v=2" alt="Iron Man" loading="eager" /></div>
+        <div class="hero-figure hero-ironman">
+          <div class="hero-body">
+            <span class="im-jets" aria-hidden="true"></span>
+            <img class="hero-cutout" src="assets/heroes/cutout-ironman.png?v=1" alt="Iron Man" loading="eager" />
+          </div>
+          <span class="hero-shadow" aria-hidden="true"></span>
           <div class="hero-tag im-tag">🦾 IRON MAN</div>
           <div class="hero-sub">Saved &amp; Helped</div>
         </div>
 
         <!-- 2. Captain America -->
-        <div class="hero-card hero-captain">
-          <div class="hero-art"><img src="assets/heroes/captain.jpg?v=3" alt="Captain America" loading="eager" /></div>
+        <div class="hero-figure hero-captain">
+          <div class="hero-body">
+            <img class="hero-cutout" src="assets/heroes/cutout-captain.png?v=1" alt="Captain America" loading="eager" />
+          </div>
+          <span class="hero-shadow" aria-hidden="true"></span>
           <div class="hero-tag cap-tag">🛡️ CAPTAIN AMERICA</div>
           <div class="hero-sub">Your Guardian</div>
         </div>
 
         <!-- 3. Hulk -->
-        <div class="hero-card hero-hulk">
-          <div class="hero-art"><img src="assets/heroes/hulk.jpg?v=2" alt="Hulk" loading="eager" /></div>
+        <div class="hero-figure hero-hulk">
+          <div class="hero-body">
+            <img class="hero-cutout" src="assets/heroes/cutout-hulk.png?v=1" alt="Hulk" loading="eager" />
+          </div>
+          <span class="hero-shadow" aria-hidden="true"></span>
           <div class="hero-tag hulk-tag">💚 HULK</div>
           <div class="hero-sub">Crisis Buddy</div>
         </div>
 
         <!-- 4. Spider-Man -->
-        <div class="hero-card hero-spiderman">
-          <div class="hero-art"><img src="assets/heroes/spiderman.jpg?v=2" alt="Spider-Man" loading="eager" /></div>
+        <div class="hero-figure hero-spiderman">
+          <div class="hero-body">
+            <img class="hero-cutout" src="assets/heroes/cutout-spiderman.png?v=1" alt="Spider-Man" loading="eager" />
+          </div>
+          <span class="hero-shadow" aria-hidden="true"></span>
           <div class="hero-tag spidey-tag">🕷️ SPIDER-MAN</div>
           <div class="hero-sub">Best Buddy</div>
         </div>
 
         <!-- 5. Doctor Strange -->
-        <div class="hero-card hero-strange">
-          <div class="hero-art"><img src="assets/heroes/strange.jpg?v=1" alt="Doctor Strange" loading="eager" /></div>
+        <div class="hero-figure hero-strange">
+          <div class="hero-body">
+            <img class="hero-cutout" src="assets/heroes/cutout-strange.png?v=1" alt="Doctor Strange" loading="eager" />
+          </div>
+          <span class="hero-shadow" aria-hidden="true"></span>
           <div class="hero-tag strange-tag">🌀 DOCTOR STRANGE</div>
           <div class="hero-sub">Impossible → Possible</div>
+        </div>
+
+        <!-- 6. Black Widow -->
+        <div class="hero-figure hero-widow">
+          <div class="hero-body">
+            <img class="hero-cutout" src="assets/heroes/cutout-widow.png?v=1" alt="Black Widow" loading="eager" />
+          </div>
+          <span class="hero-shadow" aria-hidden="true"></span>
+          <div class="hero-tag widow-tag">🕸️ BLACK WIDOW</div>
+          <div class="hero-sub">Always Prepared</div>
+        </div>
+
+        <!-- 7. Shuri -->
+        <div class="hero-figure hero-shuri">
+          <div class="hero-body">
+            <img class="hero-cutout" src="assets/heroes/cutout-shuri.png?v=1" alt="Shuri" loading="eager" />
+          </div>
+          <span class="hero-shadow" aria-hidden="true"></span>
+          <div class="hero-tag shuri-tag">🐆 SHURI</div>
+          <div class="hero-sub">Tech Genius</div>
         </div>
       </div>
 
@@ -107,18 +210,115 @@
         <p id="intro-welcome" class="intro-welcome"></p>
       </div>
     </div>
-    <button id="intro-enter" class="btn btn-primary btn-lg intro-enter" type="button">⚡ Enter Avengers HQ</button>
+
+    <!-- Action FX Layer (in front of heroes) -->
+    <div class="action-fx action-fx-front" aria-hidden="true">
+      <div class="fx-cap-shield">
+        <svg viewBox="0 0 100 100" width="100%" height="100%">
+          <defs>
+            <linearGradient id="shieldSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+              <stop offset="45%" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="55%" stop-color="#ffffff" stop-opacity="0.18" />
+              <stop offset="100%" stop-color="#000000" stop-opacity="0.28" />
+            </linearGradient>
+          </defs>
+          <circle cx="50" cy="50" r="47" fill="#dc2626" stroke="#7f1d1d" stroke-width="2" />
+          <circle cx="50" cy="50" r="37" fill="#f1f5f9" />
+          <circle cx="50" cy="50" r="28" fill="#b91c1c" />
+          <circle cx="50" cy="50" r="19" fill="#1d4ed8" />
+          <polygon points="50,32 54.4,44.4 67.6,44.6 57.1,52.6 60.9,65.2 50,57.6 39.1,65.2 42.9,52.6 32.4,44.6 45.6,44.4" fill="#f8fafc" />
+          <circle cx="50" cy="50" r="47" fill="url(#shieldSheen)" />
+        </svg>
+      </div>
+      <div class="fx-shield-spark"></div>
+      <div class="fx-hulk-shards">
+        <svg class="hulk-crack-front" viewBox="0 0 280 280" width="100%" height="100%" fill="none">
+          <g stroke="#f1f5f9" stroke-width="2.4" stroke-linecap="round" opacity="0.92">
+            <path d="M140 30 L144 4 M214 42 L246 16 M250 112 L276 106 M246 192 L276 218 M176 246 L194 276 M94 246 L72 276 M32 194 L4 214 M30 106 L4 86 M70 42 L42 12" />
+            <path d="M108 50 L140 36 L176 48 M208 82 L222 120 L214 166 M184 216 L142 228 L98 214 M64 176 L58 134 L72 90" stroke="#bbf7d0" stroke-width="1.8" opacity="0.82" />
+          </g>
+        </svg>
+        <span class="hulk-shard s1"></span>
+        <span class="hulk-shard s2"></span>
+        <span class="hulk-shard s3"></span>
+        <span class="hulk-shard s4"></span>
+        <span class="hulk-shard s5"></span>
+        <span class="hulk-shard s6"></span>
+        <span class="hulk-shard s7"></span>
+        <span class="hulk-shard s8"></span>
+      </div>
+      <div class="fx-spidey-web">
+        <svg class="spidey-web-splat" viewBox="0 0 90 90" width="100%" height="100%" fill="none" stroke="#ffffff" stroke-linecap="round">
+          <g stroke-width="2.2">
+            <line x1="45" y1="22" x2="45" y2="2" />
+            <line x1="45" y1="22" x2="12" y2="8" />
+            <line x1="45" y1="22" x2="78" y2="8" />
+            <line x1="45" y1="22" x2="4" y2="32" />
+            <line x1="45" y1="22" x2="86" y2="32" />
+            <line x1="45" y1="22" x2="18" y2="54" />
+            <line x1="45" y1="22" x2="72" y2="54" />
+            <line x1="45" y1="22" x2="45" y2="62" />
+          </g>
+          <g stroke-width="1.6" opacity="0.92">
+            <path d="M29 15 Q45 11 61 15 Q63 26 57 35 Q45 39 33 35 Q27 26 29 15 Z" />
+            <path d="M18 11 Q45 3 72 11 Q77 30 67 45 Q45 53 23 45 Q13 30 18 11 Z" />
+            <circle cx="45" cy="22" r="4.2" fill="#ffffff" stroke="none" />
+          </g>
+        </svg>
+        <span class="spidey-web-strand"></span>
+      </div>
+      <div class="fx-strange-sparks">
+        <svg viewBox="0 0 220 220" width="100%" height="100%" fill="none">
+          <g class="portal-spark-rim">
+            <circle cx="110" cy="110" r="97" stroke="#f97316" stroke-width="6" stroke-dasharray="28 10 14 8 36 12" stroke-linecap="round" />
+            <circle cx="110" cy="110" r="93" stroke="#fde047" stroke-width="3.5" stroke-dasharray="16 14 8 10" stroke-linecap="round" />
+            <circle cx="110" cy="110" r="103" stroke="#fb923c" stroke-width="2" stroke-dasharray="4 10" stroke-linecap="round" />
+            <circle cx="110" cy="10" r="3.4" fill="#fff7ed" />
+            <circle cx="182" cy="40" r="2.8" fill="#fde047" />
+            <circle cx="209" cy="116" r="3.2" fill="#fff7ed" />
+            <circle cx="176" cy="184" r="2.6" fill="#fb923c" />
+            <circle cx="104" cy="209" r="3.2" fill="#fde047" />
+            <circle cx="36" cy="178" r="2.8" fill="#fff7ed" />
+            <circle cx="11" cy="106" r="3.2" fill="#fb923c" />
+            <circle cx="42" cy="36" r="2.6" fill="#fde047" />
+          </g>
+        </svg>
+      </div>
+      <div class="fx-assemble-flash"></div>
+    </div>
+
+    <div class="intro-actions">
+      <button id="intro-reassemble" class="btn btn-gold btn-lg" type="button">🔄 Reassemble</button>
+      <button id="intro-enter" class="btn btn-primary btn-lg" type="button">⚡ Enter Avengers HQ</button>
+    </div>
   </section>
 
   <!-- ===================== DASHBOARD ===================== -->
-  <div id="dashboard" class="dashboard" hidden>
+  <div id="dashboard" class="dashboard" data-mview="nominate" hidden>
     <header class="topbar">
       <div class="brand">
         <img id="topbar-logo" class="company-logo" alt="Company logo" hidden />
         <span id="topbar-logo-sep" class="logo-sep" hidden aria-hidden="true"></span>
-        <span class="brand-icon">⚡</span>
-        <div>
-          <div class="brand-name">Office Avengers</div>
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 80 80" width="38" height="38">
+            <defs>
+              <linearGradient id="tbAvEmblem" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fde68a" />
+                <stop offset="55%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#e11d48" />
+              </linearGradient>
+            </defs>
+            <circle cx="40" cy="40" r="34" fill="rgba(10,16,36,0.9)" stroke="url(#tbAvEmblem)" stroke-width="5" />
+            <path d="M46 10 L18 68 H29 L35 54 H49 L52 68 H62 L46 10 Z M38 45 L44 29 L47 45 Z" fill="url(#tbAvEmblem)" />
+            <path d="M26 44 H58 L50 37 L50 51 Z" fill="#38bdf8" opacity="0.95" />
+          </svg>
+        </span>
+        <div class="brand-lockup">
+          <div class="brand-name av-wordmark">
+            <span class="av-kicker">OFFICE</span>
+            <span class="av-title"><span class="av-a">A</span>VENGERS</span>
+          </div>
           <div class="brand-tag">Happy New Year 2027</div>
         </div>
       </div>
@@ -127,6 +327,7 @@
           <span class="bell">🔔</span>
           <span id="bell-badge" class="badge" hidden>0</span>
         </button>
+        <button id="reassemble-btn" class="btn btn-gold btn-sm" type="button" title="Replay Avengers Assemble intro" aria-label="Reassemble">🔄 <span class="btn-label">Reassemble</span></button>
         <button id="admin-btn" class="btn btn-ghost-dark btn-sm" type="button" hidden>⚙️ Admin</button>
         <div class="me-chip" id="me-chip"></div>
         <button id="logout-btn" class="btn btn-ghost-dark btn-sm" type="button">Log out</button>
@@ -151,6 +352,10 @@
           <div class="secret-notice">🔒 <b>Secret Hero Gift:</b> Completely anonymous &amp; encrypted for the recipient only! Even Admin can’t see who sent it, which hero you gifted, or your message.</div>
           <div class="gift-label">Pick a funny Secret Hero Gift:</div>
           <div class="gift-grid" role="radiogroup" aria-label="Secret hero gift choice" id="gift-grid"></div>
+          <div class="gift-reason-wrap">
+            <div class="gift-label">Pick a funny reason (stamped on their secret card):</div>
+            <div class="gift-reasons" id="gift-reasons" role="radiogroup" aria-label="Funny reason for secret hero gift"></div>
+          </div>
         </div>
 
         <div id="multi-bar" class="multi-bar" hidden>
@@ -164,12 +369,14 @@
         <div class="recipient-tools">
           <input id="recipient-search" type="search" placeholder="🔍 Search by name, team, manager…" aria-label="Search employees" />
           <button id="team-filter-btn" class="btn btn-sm btn-ghost-dark team-filter-btn" type="button" aria-pressed="false">👥 My Team only</button>
+          <span id="scope-lock-badge" class="scope-lock-badge" hidden></span>
           <span id="recipient-hint" class="muted small"></span>
         </div>
         <div id="recipient-list" class="recipient-list" role="listbox" aria-label="Employees"></div>
 
-        <label class="note-label" for="thanks-message">Your Happy New Year hero message</label>
-        <textarea id="thanks-message" rows="3" maxlength="500" placeholder="Happy New Year! You’re my Avenger because… 🎆"></textarea>
+        <div id="hero-msg-preview" class="hero-msg-preview" hidden></div>
+        <label id="note-label" class="note-label" for="thanks-message">Optional personal note (the hero message above is sent automatically)</label>
+        <textarea id="thanks-message" rows="3" maxlength="500" placeholder="Optional extra note… (leave blank to send the official hero message above)"></textarea>
         <div class="note-foot">
           <div class="quick-notes" id="quick-notes"></div>
           <span id="char-count" class="muted small">0/500</span>
@@ -180,7 +387,7 @@
       <aside class="side">
         <section class="card admin-dash-card" id="admin-summary-card" hidden></section>
         <section class="card stats-card" id="stats-card"></section>
-        <section class="card" aria-labelledby="sent-title">
+        <section class="card" id="sent-card" aria-labelledby="sent-title">
           <h3 id="sent-title" class="card-title">💌 My Sent Nominations</h3>
           <div id="sent-list" class="sent-list"></div>
         </section>
@@ -188,6 +395,29 @@
       </aside>
     </main>
     <footer class="footer">Happy New Year 2027 · Avengers Assemble ⚡🎆</footer>
+    <nav id="mobile-nav" class="mobile-nav" aria-label="Primary app navigation">
+      <button type="button" class="mobile-nav-btn" data-mnav="nominate" aria-current="page">
+        <span class="mnav-ico" aria-hidden="true">⚡</span>
+        <span class="mnav-lbl">Nominate</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mnav="inbox">
+        <span class="mnav-ico" aria-hidden="true">📬</span>
+        <span class="mnav-lbl">Inbox</span>
+        <span id="mnav-badge" class="mnav-badge" hidden>0</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mnav="stats">
+        <span class="mnav-ico" aria-hidden="true">📊</span>
+        <span class="mnav-lbl">Stats</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" data-mnav="sent">
+        <span class="mnav-ico" aria-hidden="true">💌</span>
+        <span class="mnav-lbl">Sent</span>
+      </button>
+      <button type="button" class="mobile-nav-btn" id="mnav-admin" data-mnav="admin" hidden>
+        <span class="mnav-ico" aria-hidden="true">⚙️</span>
+        <span class="mnav-lbl">Admin</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ===================== NOTIFICATION DRAWER ===================== -->
@@ -207,6 +437,7 @@
   <!-- ===================== CELEBRATION MODAL ===================== -->
   <div id="santa-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="santa-modal-title">
     <div class="modal-card santa-card">
+      <div class="modal-handle" aria-hidden="true"></div>
       <button class="icon-btn close-btn" data-close-modal type="button" aria-label="Close">✕</button>
       <div class="santa-hat-icon" id="modal-hero-icon">⚡</div>
       <h2 id="santa-modal-title" class="santa-title"></h2>
@@ -221,6 +452,7 @@
   <!-- ===================== REPLY MODAL ===================== -->
   <div id="reply-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="reply-title">
     <div class="modal-card">
+      <div class="modal-handle" aria-hidden="true"></div>
       <button class="icon-btn close-btn" data-close-modal type="button" aria-label="Close">✕</button>
       <h2 id="reply-title" class="modal-title">Say Thank You Back</h2>
       <p id="reply-context" class="muted"></p>
@@ -236,16 +468,23 @@
   <!-- ===================== ADMIN MODAL ===================== -->
   <div id="admin-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="admin-title">
     <div class="modal-card admin-card">
+      <div class="modal-handle" aria-hidden="true"></div>
       <button class="icon-btn close-btn" data-close-modal type="button" aria-label="Close">✕</button>
       <h2 id="admin-title" class="modal-title">⚙️ Admin / HR Console</h2>
       <div class="admin-company-bar">
         <label for="admin-company-select">🏢 Company:</label>
         <select id="admin-company-select"></select>
+        <span id="admin-company-badge" class="admin-company-badge" hidden></span>
         <button id="admin-add-company-btn" class="btn btn-sm btn-gold" type="button">+ Add Company</button>
         <button id="admin-del-company-btn" class="btn btn-sm btn-ghost-dark" type="button" hidden title="Delete selected company" aria-label="Delete selected company">🗑️</button>
       </div>
       <form id="add-company-form" class="add-company-form" hidden>
         <input name="name" placeholder="New company name (e.g. Stark Industries)" required />
+        <select name="nominationScope" aria-label="Nomination scope">
+          <option value="both">Both (Team &amp; All)</option>
+          <option value="team">Only Team Wise</option>
+          <option value="all">To All</option>
+        </select>
         <button class="btn btn-sm btn-primary" type="submit">Create</button>
         <button id="cancel-add-company" class="btn btn-sm btn-ghost-dark" type="button">Cancel</button>
       </form>
@@ -257,10 +496,10 @@
       </div>
 
       <div class="admin-panel" data-apanel="upload">
-        <p class="muted">Upload an <b>.xlsx</b> or <b>.csv</b> for the selected company (<b id="upload-company-name">Quickinsure</b>). Supports columns: <code>Emp ID</code>, <code>Emp Name</code>, <code>DOJ</code>, <code>Email ID</code>, <code>Mobile Number</code>, <code>Manager Name</code>, <code>Teams</code> (or generic <code>Employee Name</code>, <code>Email ID</code>, <code>Team Name</code>, <code>Floor</code>, <code>Role</code>). Provide Email ID and/or Mobile Number per employee.</p>
+        <p class="muted">Upload an <b>.xlsx</b> or <b>.csv</b> for <b id="upload-company-name">Quickinsure</b> using 3 simple columns: <code>Full Name</code>, <code>User ID</code> (Email ID, Mobile Number, or unique ID like <code>FirstName@12</code>), and <code>Team</code> (optional). You can also include an optional <code>Role</code> column (<code>Admin</code> or <code>Teammate</code>).</p>
         <div class="template-row">
+          <button id="tpl-xlsx" class="btn btn-sm btn-primary" type="button">⬇️ Download Sample Excel (.xlsx)</button>
           <button id="tpl-csv" class="btn btn-sm btn-ghost-dark" type="button">⬇️ Sample CSV template</button>
-          <button id="tpl-xlsx" class="btn btn-sm btn-ghost-dark" type="button">⬇️ Sample Excel template</button>
         </div>
         <label id="dropzone" class="dropzone" for="file-input">
           <input id="file-input" type="file" accept=".xlsx,.xls,.csv" hidden />
@@ -269,7 +508,7 @@
           <span class="muted small">.xlsx · .xls · .csv</span>
         </label>
         <div class="import-mode">
-          <label><input type="radio" name="import-mode" value="merge" checked /> Merge with existing (update by email/mobile)</label>
+          <label><input type="radio" name="import-mode" value="merge" checked /> Merge with existing (update by User ID)</label>
           <label><input type="radio" name="import-mode" value="replace" /> Replace entire directory</label>
         </div>
         <div id="import-preview"></div>
@@ -277,12 +516,14 @@
 
       <div class="admin-panel" data-apanel="directory" hidden>
         <form id="add-emp-form" class="add-emp">
-          <input name="empId" placeholder="Emp ID" />
-          <input name="name" placeholder="Employee name" required />
-          <input name="email" type="text" placeholder="User ID / Email ID" />
-          <input name="phone" type="tel" inputmode="tel" placeholder="Mobile Number" />
-          <input name="team" list="team-options" placeholder="Team" required />
-          <input name="manager" list="manager-options" placeholder="Manager name" />
+          <input name="name" placeholder="Full Name" required />
+          <input name="email" type="text" placeholder="User ID (Email / Mobile / Name@12)" required />
+          <input name="team" list="team-options" placeholder="Team (optional)" />
+          <input name="manager" list="manager-options" placeholder="Manager (optional)" />
+          <select name="accessRole" aria-label="Role">
+            <option value="teammate">Teammate</option>
+            <option value="admin">Admin</option>
+          </select>
           <button class="btn btn-sm btn-primary" type="submit">Add</button>
         </form>
         <datalist id="team-options"></datalist>
@@ -293,6 +534,17 @@
 
       <div class="admin-panel" data-apanel="summary" hidden>
         <div id="summary-stats" class="stat-grid"></div>
+        <div class="scope-setting">
+          <div class="scope-setting-head">
+            <strong>🎯 Who can employees nominate?</strong>
+            <span class="muted small">Controls the nomination options shown to <b id="scope-company-name">your company</b>.</span>
+          </div>
+          <div class="scope-pills" role="radiogroup" aria-label="Nomination scope">
+            <label class="scope-pill"><input type="radio" name="nom-scope" value="team" /><span>👥 Only Team Wise</span></label>
+            <label class="scope-pill"><input type="radio" name="nom-scope" value="all" /><span>🌐 To All</span></label>
+            <label class="scope-pill"><input type="radio" name="nom-scope" value="both" /><span>⚡ Both (Team &amp; All)</span></label>
+          </div>
+        </div>
         <div class="toggles">
           <label class="switch"><input type="checkbox" id="set-leaderboard" /><span class="slider"></span> Show leaderboard to employees</label>
           <label class="switch"><input type="checkbox" id="set-self" /><span class="slider"></span> Allow self-nomination</label>
@@ -321,6 +573,31 @@
           <button id="logo-remove" class="btn btn-sm btn-ghost-dark" type="button" hidden>🗑️ Remove Logo</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ===================== DEMO MODAL ===================== -->
+  <div id="demo-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="demo-title">
+    <div class="modal-card demo-modal-card">
+      <div class="modal-handle" aria-hidden="true"></div>
+      <button class="icon-btn close-btn demo-close-btn" data-close-modal type="button" aria-label="Close demo">✕</button>
+      <div class="demo-head">
+        <span class="demo-pill">🎬 QUICK WALKTHROUGH</span>
+        <span class="demo-sample-id">Demo ID: <code>Tony@01</code></span>
+      </div>
+      <h2 id="demo-title" class="demo-title">See How Office Avengers Works</h2>
+      <div class="demo-video-wrap">
+        <video id="login-demo-video" class="demo-video" controls playsinline preload="metadata" poster="assets/demo-poster.jpg">
+          <source src="assets/demo-walkthrough.webm?v=1" type="video/webm" />
+          Your browser does not support HTML5 video.
+        </video>
+      </div>
+      <div class="demo-steps">
+        <span>1️⃣ Sign in with User ID</span>
+        <span>2️⃣ Crown Office Avengers</span>
+        <span>3️⃣ Send Secret Hero Gifts</span>
+      </div>
+      <p class="demo-note">This walkthrough uses a sample User ID. Enter your own registered User ID to join your company.</p>
     </div>
   </div>
 
